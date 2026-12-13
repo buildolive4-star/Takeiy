@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Take It"
+rootProject.name = "Samosa Party"
 
 include(":app")

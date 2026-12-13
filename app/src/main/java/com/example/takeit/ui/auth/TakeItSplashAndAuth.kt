@@ -209,24 +209,24 @@ fun TakeItFoodSplashScreen(
     val welcomeDrawable = when (variant) {
         TakeItAppVariant.RIDE -> R.drawable.welcome_rapido_ride
         TakeItAppVariant.TRANSPORT -> R.drawable.welcome_parcel_transport
-        else -> R.drawable.welcome_food_delivery
+        else -> R.drawable.img_samosa_party_welcome
     }
     val accent = when (variant) {
         TakeItAppVariant.RIDE -> RideYellow
         TakeItAppVariant.TRANSPORT -> TransportOrange
-        else -> TakeItGold
+        else -> SamosaSaffron
     }
     val secondary = when (variant) {
         TakeItAppVariant.RIDE -> RideCharcoal
         TakeItAppVariant.TRANSPORT -> TransportNavy
-        else -> TakeItRed
+        else -> SamosaMaroon
     }
 
     TakeIt3DBackdrop(
         accentPrimary = accent,
         accentSecondary = secondary,
         darkMode = true,
-        baseColor = secondary.darken3D(0.45f)
+        baseColor = if (variant == TakeItAppVariant.CUSTOMER) SamosaMaroon else secondary.darken3D(0.45f)
     ) {
         Column(
             modifier = Modifier
@@ -290,17 +290,33 @@ fun TakeItFoodSplashScreen(
                     border = BorderStroke(1.5.dp, accent),
                     shadowElevation = 10.dp
                 ) {
-                    Text(
-                        text = when (variant) {
-                            TakeItAppVariant.RIDE -> "TAKE IT RIDE • BIKE • AUTO • CAB"
-                            TakeItAppVariant.TRANSPORT -> "TAKE IT TRANSPORT • PARCEL & CARGO"
-                            else -> "TAKE IT • FOOD DELIVERY"
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = accent,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (variant == TakeItAppVariant.CUSTOMER) {
+                            Image(
+                                painter = painterResource(R.drawable.img_samosa_party_icon),
+                                contentDescription = "Samosa Party Emblem",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .border(1.dp, accent, CircleShape)
+                            )
+                        }
+                        Text(
+                            text = when (variant) {
+                                TakeItAppVariant.RIDE -> "TAKE IT RIDE • BIKE • AUTO • CAB"
+                                TakeItAppVariant.TRANSPORT -> "TAKE IT TRANSPORT • PARCEL & CARGO"
+                                else -> "SAMOSA PARTY • SAMOSAS, CHAI & MORE"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = accent,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
                 }
                 CircularProgressIndicator(color = accent, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
             }
@@ -368,7 +384,7 @@ fun TakeItFoodAuthScreen(
         TakeItAppVariant.RIDE -> R.drawable.welcome_rapido_ride
         TakeItAppVariant.TRANSPORT -> R.drawable.welcome_parcel_transport
         TakeItAppVariant.DELIVERY -> R.drawable.welcome_rapido_ride
-        else -> R.drawable.welcome_food_delivery
+        else -> R.drawable.img_samosa_party_welcome
     }
 
     val badgeText = when (variant) {
@@ -376,7 +392,7 @@ fun TakeItFoodAuthScreen(
         TakeItAppVariant.DELIVERY -> "CAPTAIN PARTNER • EARN DAILY"
         TakeItAppVariant.RIDE -> "BIKE • AUTO • CAB • PARCEL"
         TakeItAppVariant.TRANSPORT -> "PARCEL & TRUCK TRANSPORT"
-        else -> "FAST FOOD DELIVERY APP"
+        else -> "SAMOSA PARTY • HOT & CRISPY"
     }
 
     val headlineText = when (variant) {
@@ -384,7 +400,7 @@ fun TakeItFoodAuthScreen(
         TakeItAppVariant.DELIVERY -> "Take It Captain"
         TakeItAppVariant.RIDE -> "Take It Ride Smart"
         TakeItAppVariant.TRANSPORT -> "Take It Parcel Transport"
-        else -> "Take It Food Delivery"
+        else -> "Samosa Party"
     }
 
     val subtitleText = when (variant) {
@@ -392,7 +408,7 @@ fun TakeItFoodAuthScreen(
         TakeItAppVariant.DELIVERY -> "Food, RideX & MoveX jobs • Live Leaflet GPS, OTP & KYC"
         TakeItAppVariant.RIDE -> "Rapido-fast Bike, Auto & Cab rides at lowest fares"
         TakeItAppVariant.TRANSPORT -> "Send parcels, boxes & mini-truck cargo safely with live OTP"
-        else -> "Hot meals from top restaurants • Live tracking & Razorpay"
+        else -> "Crispy samosas, kulhad chai & top kitchens • Express tracking"
     }
 
     val primaryBtnColor = when (variant) {
@@ -400,14 +416,14 @@ fun TakeItFoodAuthScreen(
         TakeItAppVariant.DELIVERY -> DeliveryEmerald
         TakeItAppVariant.RIDE -> RideCharcoal
         TakeItAppVariant.TRANSPORT -> TransportOrange
-        else -> TakeItRed
+        else -> SamosaCrimson
     }
     val primaryBtnDepth = when (variant) {
         TakeItAppVariant.ADMIN -> AdminGold.darken3D(0.45f)
         TakeItAppVariant.DELIVERY -> DeliveryEmerald.darken3D(0.45f)
         TakeItAppVariant.RIDE -> Color.Black
         TakeItAppVariant.TRANSPORT -> TransportOrange.darken3D(0.42f)
-        else -> TakeItRedDark.darken3D(0.35f)
+        else -> SamosaMaroon
     }
     val primaryBtnContentColor = when (variant) {
         TakeItAppVariant.ADMIN -> AdminBg
@@ -420,14 +436,14 @@ fun TakeItFoodAuthScreen(
         TakeItAppVariant.DELIVERY -> DeliveryAmber
         TakeItAppVariant.RIDE -> RideYellow
         TakeItAppVariant.TRANSPORT -> TransportOrange
-        else -> TakeItGold
+        else -> SamosaSaffron
     }
     val backdropBase = when (variant) {
         TakeItAppVariant.ADMIN -> AdminBg
         TakeItAppVariant.DELIVERY -> DeliveryBg
         TakeItAppVariant.RIDE -> RideCharcoal
         TakeItAppVariant.TRANSPORT -> TransportNavy
-        else -> Color(0xFF7F1D1D)
+        else -> SamosaMaroon
     }
 
     TakeIt3DBackdrop(
@@ -554,14 +570,33 @@ fun TakeItFoodAuthScreen(
                                 .background(
                                     Brush.verticalGradient(
                                         listOf(
-                                            backdropBase.copy(alpha = 0.35f),
+                                            backdropBase.copy(alpha = 0.28f),
                                             Color.Transparent,
                                             Color.Transparent,
-                                            backdropBase.copy(alpha = 0.65f)
+                                            backdropBase.copy(alpha = 0.72f)
                                         )
                                     )
                                 )
                         )
+                        if (variant == TakeItAppVariant.CUSTOMER) {
+                            Surface(
+                                shape = CircleShape,
+                                color = SamosaMaroon,
+                                border = BorderStroke(2.5.dp, SamosaSaffron),
+                                shadowElevation = 10.dp,
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(14.dp)
+                                    .size(56.dp)
+                            ) {
+                                Image(
+                                    painter = painterResource(R.drawable.img_samosa_party_icon),
+                                    contentDescription = "Samosa Party Brand Icon",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -590,10 +625,10 @@ fun TakeItFoodAuthScreen(
                 containerColor = when {
                     isAdmin -> AdminCard
                     isDelivery -> DeliveryCard
-                    else -> Color.White
+                    else -> SamosaCard
                 },
-                depthColor = if (isDarkPanel) Color(0xFF060A15) else Color(0xFFCBD5E1),
-                borderColor = if (isDarkPanel) accentBorder.copy(alpha = 0.45f) else Color.White,
+                depthColor = if (isDarkPanel) Color(0xFF060A15) else SamosaCardDepth,
+                borderColor = if (isDarkPanel) accentBorder.copy(alpha = 0.45f) else SamosaSaffron.copy(alpha = 0.45f),
                 cornerRadius = 28.dp,
                 depth = 7.dp,
                 shadowElevation = 16.dp,
@@ -608,10 +643,10 @@ fun TakeItFoodAuthScreen(
                         text = when {
                             isAdmin -> "Choose Admin / Partner Google Account"
                             isDelivery -> "Choose Captain Google Account"
-                            else -> "Choose your Google Account to continue"
+                            else -> "Join the Samosa Party"
                         },
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (isDarkPanel) DeliveryInk else TakeItInk,
+                        color = if (isDarkPanel) DeliveryInk else SamosaEspresso,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Center
                     )
@@ -734,9 +769,9 @@ fun TakeItFoodAuthScreen(
                             )
                         },
                         enabled = !isSigningIn && !isCheckingPending,
-                        containerColor = if (isDarkPanel) Color(0xFF1E293B) else Color(0xFFF1F5F9),
-                        depthColor = if (isDarkPanel) Color(0xFF060A15) else Color(0xFFCBD5E1),
-                        contentColor = if (isDarkPanel) AdminInk else TakeItInk,
+                        containerColor = if (isDarkPanel) Color(0xFF1E293B) else SamosaTurmeric,
+                        depthColor = if (isDarkPanel) Color(0xFF060A15) else SamosaSaffron.darken3D(0.35f),
+                        contentColor = if (isDarkPanel) AdminInk else SamosaMaroon,
                         cornerRadius = 16.dp,
                         depth = 4.dp,
                         height = 48.dp,
@@ -753,7 +788,7 @@ fun TakeItFoodAuthScreen(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             "Select Account in Chrome",
-                            color = if (isDarkPanel) AdminInk else TakeItInk,
+                            color = if (isDarkPanel) AdminInk else SamosaMaroon,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -761,7 +796,7 @@ fun TakeItFoodAuthScreen(
                     Text(
                         text = "Tip: Tap either 3D button above anytime to pick any Gmail account",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isDarkPanel) AdminMuted else TakeItMuted,
+                        color = if (isDarkPanel) AdminMuted else SamosaCocoa,
                         textAlign = TextAlign.Center
                     )
                 }

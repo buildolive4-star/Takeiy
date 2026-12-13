@@ -1,6 +1,6 @@
 {
-  "name": "Take It",
-  "description": "Take It — Production food delivery app paired with a real-time Executive Admin Command Center featuring Main Admin and permissioned Co-Admin controls.",
+  "name": "Samosa Party",
+  "description": "Samosa Party — Signature Indian snacks, hot chai & multi-restaurant food delivery app paired with RideX, MoveX, Captain and Executive Admin apps.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

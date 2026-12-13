@@ -13,7 +13,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   val appMode = providers.gradleProperty("takeItAppMode").orElse("CUSTOMER").get()
-  val appLabel = providers.gradleProperty("takeItAppLabel").orElse("Take It").get()
+  val appLabel = providers.gradleProperty("takeItAppLabel").orElse("Samosa Party").get()
   val appId = providers.gradleProperty("takeItAppId").orElse("com.aistudio.zipora.kxrqmt").get()
   val normalizedMode = appMode.trim().uppercase()
 

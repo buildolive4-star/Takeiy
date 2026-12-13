@@ -573,9 +573,9 @@ jobs:
           ADMIN_PKG="${ADMIN_APP_ID:-com.aistudio.zipora.kxrqmt.admin}"
           DELIVERY_PKG="${DELIVERY_APP_ID:-com.aistudio.zipora.kxrqmt.delivery}"
 
-          echo "=== [1/5] Building TakeIt-Customer.apk (Food Delivery: ${CLIENT_APP_ID:-default}) ==="
+          echo "=== [1/5] Building TakeIt-Customer.apk (Samosa Party: ${CLIENT_APP_ID:-default}) ==="
           [ -f /tmp/google-services-customer.json ] && cp /tmp/google-services-customer.json app/google-services.json
-          gradle :app:assembleDebug $CUST_APP_ID_ARG -PtakeItAppMode=CUSTOMER -PtakeItAppLabel="Take It" --no-daemon --no-build-cache --no-configuration-cache --stacktrace
+          gradle :app:assembleDebug $CUST_APP_ID_ARG -PtakeItAppMode=CUSTOMER -PtakeItAppLabel="Samosa Party" --no-daemon --no-build-cache --no-configuration-cache --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk release-apk/TakeIt-Customer.apk
 
           echo "=== [2/5] Building TakeIt-Ride.apk (Rapido Ride: $RIDE_PKG) ==="
@@ -646,7 +646,7 @@ jobs:
           name: "Take It Suite - 5 Standalone Apps (Food, RideX, MoveX, Admin, Captain)"
           body: |
             ### Download & Install All 5 Distinct Take It Apps Side-by-Side
-            1. **TakeIt-Customer.apk** — Full **Take It Food Delivery** App (3D UI, Restaurant Bottom Tab, 3s Hero Carousel, Leaflet Map, 3x3 Dish History, 16:9 Offers & Live Support)
+            1. **TakeIt-Customer.apk** — Full **Samosa Party** App (Rebranded Samosa Party 3D UI, Restaurant Bottom Tab, 3s Hero Carousel, Leaflet Map, 3x3 Dish History, 16:9 Offers & Live Support)
             2. **TakeIt-Ride.apk** — **RideX Smart Mobility** (3-Step Onboarding, Leaflet GPS Pickup/Drop, 6 Ride Modes, Fare Breakdown, Radar Captain Search, Live Tracking, 4-Digit OTP, SOS & Digital Receipt)
             3. **TakeIt-Transport.apk** — **MoveX Smart Logistics** (6 Freight Vehicles, Open/Closed Body, Leaflet Tracking, 3-Step Delivery Progress, 4 Payment Options & Support Tab)
             4. **TakeIt-Admin.apk** — **Take It Executive Command Center** (`buildolive4@gmail.com` Main Admin + Co-Admin + Fleet & Captains KYC/Payouts/SOS/Analytics + Dynamic Vehicle Categories & Fees)

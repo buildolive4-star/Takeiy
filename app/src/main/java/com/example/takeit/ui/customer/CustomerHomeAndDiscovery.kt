@@ -85,7 +85,7 @@ fun FoodPhoto(
 
 @Composable
 fun VegMarkIcon(isVeg: Boolean, modifier: Modifier = Modifier) {
-    val color = if (isVeg) TakeItGreen else TakeItRed
+    val color = if (isVeg) SamosaChutney else SamosaCrimson
     Box(
         modifier = modifier
             .size(16.dp)
@@ -149,23 +149,23 @@ fun CustomerHomeTab(
         } else {
             listOf(
                 HeroBannerSlide(
-                    id = "builtin_offer",
-                    title = uiState.config.heroBannerTitle.ifBlank { "Flat 50% OFF" },
-                    subtitle = uiState.config.heroBannerSubtitle.ifBlank { "on your Favourite Food" },
+                    id = "builtin_samosa",
+                    title = uiState.config.heroBannerTitle.ifBlank { "Samosa Party Special" },
+                    subtitle = uiState.config.heroBannerSubtitle.ifBlank { "Flat 50% OFF on Crispy Samosas & Chai" },
                     promoCode = uiState.config.heroBannerCode,
-                    imageUrl = "builtin://pizza"
+                    imageUrl = "builtin://samosa"
                 ),
                 HeroBannerSlide(
                     id = "builtin_welcome",
-                    title = "Hot Meals Delivered Fast",
-                    subtitle = "Top restaurants in ${uiState.config.cityName} • Live GPS tracking",
+                    title = "Hot Samosas & Kulhad Chai",
+                    subtitle = "Top kitchens in ${uiState.config.cityName} • Live GPS tracking",
                     promoCode = "",
                     imageUrl = "builtin://welcome"
                 ),
                 HeroBannerSlide(
                     id = "builtin_night",
-                    title = uiState.config.lateNightTitle.ifBlank { "Late Night Cravings?" },
-                    subtitle = uiState.config.lateNightSubtitle.ifBlank { "We're Here! Open till 3 AM" },
+                    title = uiState.config.lateNightTitle.ifBlank { "Midnight Samosa & Chai?" },
+                    subtitle = uiState.config.lateNightSubtitle.ifBlank { "Piping hot snacks & meals till 3 AM" },
                     promoCode = "",
                     imageUrl = "builtin://feast"
                 )
@@ -183,32 +183,34 @@ fun CustomerHomeTab(
     }
 
     TakeIt3DBackdrop(
-        accentPrimary = TakeItRed,
-        accentSecondary = TakeItOrange,
-        baseColor = TakeItBg
+        accentPrimary = SamosaCrimson,
+        accentSecondary = SamosaSaffron,
+        baseColor = SamosaCream
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(bottom = 112.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Compact 3D Top Header + Compact Search Bar
+            // Samosa Party Signature Tandoori-Maroon Curved Header
             item {
-                TakeIt3DCard(
-                    containerColor = Color.White,
-                    depthColor = Color(0xFFE2E8F0),
-                    borderColor = Color.White,
-                    cornerRadius = 24.dp,
-                    depth = 4.dp,
-                    shadowElevation = 8.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    // Saffron 3D bottom lip
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .offset(y = 5.dp)
+                            .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
+                            .background(SamosaSaffron.darken3D(0.28f))
+                    )
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
+                            .background(Brush.linearGradient(listOf(SamosaMaroon, SamosaCrimson)))
                             .statusBarsPadding()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -219,46 +221,53 @@ fun CustomerHomeTab(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(14.dp))
                                     .clickable { onOpenAddresses() }
                                     .padding(vertical = 2.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(38.dp)
-                                        .shadow(6.dp, CircleShape, ambientColor = TakeItOrange, spotColor = TakeItRed)
+                                        .size(44.dp)
+                                        .shadow(8.dp, CircleShape, ambientColor = SamosaSaffron, spotColor = SamosaSaffron)
                                         .clip(CircleShape)
-                                        .background(Brush.linearGradient(listOf(TakeItGold, TakeItOrange, TakeItRed)))
+                                        .background(SamosaSaffron)
                                         .padding(2.dp)
                                 ) {
                                     Image(
-                                        painter = painterResource(R.drawable.logo_takeit_food),
-                                        contentDescription = "Take It Logo",
+                                        painter = painterResource(R.drawable.img_samosa_party_icon),
+                                        contentDescription = "Samosa Party Logo",
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .clip(CircleShape)
                                     )
                                 }
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(10.dp))
                                 Column {
+                                    Text(
+                                        text = "SAMOSA PARTY",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = SamosaSaffron,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = 1.sp
+                                    )
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Rounded.LocationOn, null, tint = TakeItRed, modifier = Modifier.size(15.dp))
+                                        Icon(Icons.Rounded.LocationOn, null, tint = SamosaSaffron, modifier = Modifier.size(14.dp))
                                         Spacer(Modifier.width(2.dp))
                                         Text(
                                             text = uiState.profile.activeAddressLabel.ifBlank { uiState.config.cityName },
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = TakeItInk,
+                                            color = Color.White,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        Icon(Icons.Rounded.KeyboardArrowDown, null, tint = TakeItInk, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Color.White, modifier = Modifier.size(16.dp))
                                     }
                                     Text(
                                         text = uiState.profile.activeAddressLine.ifBlank { "Tap to autofetch or set address" },
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = TakeItMuted,
+                                        color = SamosaTurmeric.copy(alpha = 0.88f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -268,9 +277,9 @@ fun CustomerHomeTab(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TakeIt3DIconOrb(
                                     icon = Icons.Rounded.LocalOffer,
-                                    containerColor = TakeItGold,
-                                    depthColor = TakeItGold.darken3D(0.35f),
-                                    iconTint = TakeItInk,
+                                    containerColor = SamosaSaffron,
+                                    depthColor = SamosaSaffron.darken3D(0.38f),
+                                    iconTint = SamosaEspresso,
                                     size = 38.dp,
                                     contentDescription = "Offers",
                                     onClick = onOpenOffersTab
@@ -278,9 +287,9 @@ fun CustomerHomeTab(
                                 Box {
                                     TakeIt3DIconOrb(
                                         icon = Icons.Rounded.ShoppingBag,
-                                        containerColor = TakeItRed,
-                                        depthColor = TakeItRedDark.darken3D(0.35f),
-                                        iconTint = Color.White,
+                                        containerColor = SamosaCard,
+                                        depthColor = SamosaCardDepth,
+                                        iconTint = SamosaMaroon,
                                         size = 38.dp,
                                         contentDescription = "Cart",
                                         onClick = onOpenCart,
@@ -289,14 +298,14 @@ fun CustomerHomeTab(
                                     if (uiState.cartItemCount > 0) {
                                         Surface(
                                             shape = CircleShape,
-                                            color = TakeItGold,
-                                            border = BorderStroke(1.5.dp, Color.White),
+                                            color = SamosaSaffron,
+                                            border = BorderStroke(1.5.dp, SamosaMaroon),
                                             modifier = Modifier.align(Alignment.TopEnd)
                                         ) {
                                             Text(
                                                 "${uiState.cartItemCount}",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = TakeItInk,
+                                                color = SamosaEspresso,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                                             )
@@ -306,12 +315,12 @@ fun CustomerHomeTab(
                             }
                         }
 
-                        // Compact 42dp Recessed Search Input (Saves vertical viewport!)
+                        // Compact Pill Search Bar inside Maroon Header
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = TakeItBg,
-                            border = BorderStroke(1.dp, Color(0xFFDDE3EC)),
-                            shadowElevation = 2.dp,
+                            shape = RoundedCornerShape(50),
+                            color = SamosaCard,
+                            border = BorderStroke(1.dp, SamosaSaffron.copy(alpha = 0.5f)),
+                            shadowElevation = 4.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(42.dp)
@@ -319,16 +328,16 @@ fun CustomerHomeTab(
                             Row(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(horizontal = 12.dp),
+                                    .padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.Search, "Search", tint = TakeItRed, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Search, "Search", tint = SamosaCrimson, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                                     if (uiState.searchQuery.isEmpty()) {
                                         Text(
-                                            "Search restaurants, pizza, biryani...",
-                                            color = TakeItMuted,
+                                            "Search samosas, chai, pizza, biryani...",
+                                            color = SamosaCocoa,
                                             fontSize = 13.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -338,8 +347,8 @@ fun CustomerHomeTab(
                                         value = uiState.searchQuery,
                                         onValueChange = onSearchChange,
                                         singleLine = true,
-                                        textStyle = TextStyle(color = TakeItInk, fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                                        cursorBrush = SolidColor(TakeItRed),
+                                        textStyle = TextStyle(color = SamosaEspresso, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                                        cursorBrush = SolidColor(SamosaCrimson),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("home_search_input")
@@ -347,7 +356,7 @@ fun CustomerHomeTab(
                                 }
                                 if (uiState.searchQuery.isNotBlank()) {
                                     IconButton(onClick = { onSearchChange("") }, modifier = Modifier.size(28.dp)) {
-                                        Icon(Icons.Rounded.Close, "Clear", tint = TakeItMuted, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Rounded.Close, "Clear", tint = SamosaCocoa, modifier = Modifier.size(16.dp))
                                     }
                                 }
                             }
@@ -356,7 +365,7 @@ fun CustomerHomeTab(
                 }
             }
 
-            // Admin-Controlled 3-Second Auto-Rotating Hero Carousel
+            // Admin-Controlled 3-Second Auto-Rotating Samosa Party Hero Carousel
             item {
                 Column(
                     modifier = Modifier
@@ -365,14 +374,14 @@ fun CustomerHomeTab(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     TakeIt3DHeroBanner(
-                        borderColor = TakeItOrange.copy(alpha = 0.65f),
-                        depthColor = TakeItRedDark.darken3D(0.45f),
-                        cornerRadius = 24.dp,
+                        borderColor = SamosaSaffron.copy(alpha = 0.75f),
+                        depthColor = SamosaMaroon,
+                        cornerRadius = 26.dp,
                         depth = 5.dp,
                         tiltAmplitude = 1.8f,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(172.dp)
+                            .height(178.dp)
                     ) {
                         HorizontalPager(
                             state = pagerState,
@@ -392,7 +401,7 @@ fun CustomerHomeTab(
                             ) {
                                 when (slide.imageUrl) {
                                     "builtin://welcome" -> Image(
-                                        painter = painterResource(R.drawable.welcome_food_delivery),
+                                        painter = painterResource(R.drawable.img_samosa_party_welcome),
                                         contentDescription = slide.title,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
@@ -403,8 +412,14 @@ fun CustomerHomeTab(
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
                                     )
-                                    "builtin://pizza", "" -> Image(
+                                    "builtin://pizza" -> Image(
                                         painter = painterResource(R.drawable.img_takeit_pizza_offer_1795427326877),
+                                        contentDescription = slide.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                    "builtin://samosa", "" -> Image(
+                                        painter = painterResource(R.drawable.img_samosa_party_hero),
                                         contentDescription = slide.title,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
@@ -416,36 +431,39 @@ fun CustomerHomeTab(
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 }
-                                // Smooth gradient overlay so uploaded or bundled images look seamlessly integrated
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .background(
                                             Brush.horizontalGradient(
-                                                listOf(Color.Black.copy(alpha = 0.72f), Color.Black.copy(alpha = 0.28f), Color.Transparent)
+                                                listOf(
+                                                    SamosaEspresso.copy(alpha = 0.82f),
+                                                    SamosaMaroon.copy(alpha = 0.42f),
+                                                    Color.Transparent
+                                                )
                                             )
                                         )
                                 )
                                 Column(
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)
-                                        .fillMaxWidth(0.75f)
+                                        .fillMaxWidth(0.76f)
                                         .padding(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     if (slide.promoCode.isNotBlank()) {
-                                        Surface(shape = RoundedCornerShape(50), color = TakeItGold) {
+                                        Surface(shape = RoundedCornerShape(50), color = SamosaSaffron) {
                                             Text(
                                                 "CODE: ${slide.promoCode}",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = TakeItInk,
+                                                color = SamosaEspresso,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                                             )
                                         }
                                     }
                                     Text(
-                                        text = slide.title.ifBlank { "Special Deal" },
+                                        text = slide.title.ifBlank { "Samosa Party Deal" },
                                         style = MaterialTheme.typography.titleLarge,
                                         color = Color.White,
                                         fontWeight = FontWeight.ExtraBold,
@@ -456,19 +474,19 @@ fun CustomerHomeTab(
                                         Text(
                                             text = slide.subtitle,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = TakeItGoldSoft,
+                                            color = SamosaTurmeric,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                    Surface(shape = RoundedCornerShape(50), color = Color.White) {
+                                    Surface(shape = RoundedCornerShape(50), color = SamosaCard) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("Order Now", style = MaterialTheme.typography.labelSmall, color = TakeItRed, fontWeight = FontWeight.ExtraBold)
+                                            Text("Order Now", style = MaterialTheme.typography.labelSmall, color = SamosaCrimson, fontWeight = FontWeight.ExtraBold)
                                             Spacer(Modifier.width(4.dp))
-                                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = TakeItRed, modifier = Modifier.size(13.dp))
+                                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = SamosaCrimson, modifier = Modifier.size(13.dp))
                                         }
                                     }
                                 }
@@ -489,7 +507,7 @@ fun CustomerHomeTab(
                                             .height(6.dp)
                                             .width(if (active) 18.dp else 6.dp)
                                             .clip(CircleShape)
-                                            .background(if (active) TakeItGold else Color.White.copy(alpha = 0.55f))
+                                            .background(if (active) SamosaSaffron else Color.White.copy(alpha = 0.55f))
                                     )
                                 }
                             }
@@ -502,9 +520,9 @@ fun CustomerHomeTab(
             if (uiState.config.announcementText.isNotBlank()) {
                 item {
                     TakeIt3DCard(
-                        containerColor = TakeItGoldSoft,
-                        depthColor = TakeItGold.darken3D(0.32f),
-                        borderColor = TakeItGold,
+                        containerColor = SamosaTurmeric,
+                        depthColor = SamosaSaffron.darken3D(0.32f),
+                        borderColor = SamosaSaffron,
                         cornerRadius = 14.dp,
                         depth = 3.dp,
                         modifier = Modifier
@@ -516,11 +534,11 @@ fun CustomerHomeTab(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Rounded.Campaign, null, tint = TakeItRed, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Campaign, null, tint = SamosaCrimson, modifier = Modifier.size(18.dp))
                             Text(
                                 uiState.config.announcementText,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = TakeItInk,
+                                color = SamosaEspresso,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -532,9 +550,9 @@ fun CustomerHomeTab(
             if (activeOrder != null) {
                 item {
                     TakeIt3DCard(
-                        containerColor = TakeItGreen,
-                        depthColor = TakeItGreen.darken3D(0.42f),
-                        borderColor = TakeItGreen.lighten3D(0.35f),
+                        containerColor = SamosaChutney,
+                        depthColor = SamosaChutney.darken3D(0.42f),
+                        borderColor = SamosaChutney.lighten3D(0.35f),
                         cornerRadius = 18.dp,
                         depth = 4.dp,
                         onClick = { onOpenTrackOrder(activeOrder.id) },
@@ -551,9 +569,9 @@ fun CustomerHomeTab(
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                                 TakeIt3DIconOrb(
                                     icon = Icons.Rounded.DeliveryDining,
-                                    containerColor = Color.White,
-                                    depthColor = Color(0xFFDCFCE7),
-                                    iconTint = TakeItGreen,
+                                    containerColor = SamosaCard,
+                                    depthColor = SamosaChutneySoft,
+                                    iconTint = SamosaChutney,
                                     size = 38.dp
                                 )
                                 Spacer(Modifier.width(10.dp))
@@ -571,11 +589,11 @@ fun CustomerHomeTab(
                                     )
                                 }
                             }
-                            Surface(shape = RoundedCornerShape(50), color = Color.White, shadowElevation = 4.dp) {
+                            Surface(shape = RoundedCornerShape(50), color = SamosaCard, shadowElevation = 4.dp) {
                                 Text(
                                     "Track →",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = TakeItGreen,
+                                    color = SamosaChutney,
                                     fontWeight = FontWeight.ExtraBold,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
@@ -585,17 +603,17 @@ fun CustomerHomeTab(
                 }
             }
 
-            // Strictly Single-Line Dynamic 3D Category Strip (LazyRow)
+            // Strictly Single-Line Dynamic Samosa Party Squircle Category Strip
             item {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        "What's on your mind?",
+                        "Party Cravings & Flavors",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = TakeItInk,
+                        color = SamosaEspresso,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                     LazyRow(
@@ -606,26 +624,26 @@ fun CustomerHomeTab(
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
-                                    .width(66.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .width(68.dp)
+                                    .clip(RoundedCornerShape(16.dp))
                                     .clickable { onOpenRestaurants(cat.name) }
                                     .padding(vertical = 2.dp)
                             ) {
-                                Box(modifier = Modifier.size(56.dp)) {
+                                Box(modifier = Modifier.size(58.dp)) {
                                     Box(
                                         modifier = Modifier
-                                            .size(54.dp)
+                                            .size(56.dp)
                                             .offset(y = 3.dp)
-                                            .shadow(5.dp, CircleShape, clip = false)
-                                            .clip(CircleShape)
-                                            .background(TakeItOrange.darken3D(0.2f))
+                                            .shadow(5.dp, RoundedCornerShape(18.dp), clip = false)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(SamosaSaffron.darken3D(0.28f))
                                     )
                                     Box(
                                         modifier = Modifier
-                                            .size(54.dp)
-                                            .clip(CircleShape)
-                                            .background(Color.White)
-                                            .border(2.dp, Color.White, CircleShape),
+                                            .size(56.dp)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(SamosaCard)
+                                            .border(2.dp, SamosaSaffron.copy(alpha = 0.7f), RoundedCornerShape(18.dp)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (cat.imageUrl.startsWith("https://")) {
@@ -649,7 +667,7 @@ fun CustomerHomeTab(
                                 Text(
                                     text = cat.name,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = TakeItInk,
+                                    color = SamosaEspresso,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -660,7 +678,7 @@ fun CustomerHomeTab(
                 }
             }
 
-            // Top Restaurants Section Header
+            // Top Kitchens Section Header
             item {
                 Row(
                     modifier = Modifier
@@ -670,16 +688,16 @@ fun CustomerHomeTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Top Restaurants 🔥",
+                        "Party Favorites 🔥",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = TakeItInk
+                        color = SamosaEspresso
                     )
                     TextButton(
                         onClick = onOpenRestaurantTab,
                         modifier = Modifier.testTag("home_top_restaurants_see_all")
                     ) {
-                        Text("See All →", color = TakeItRed, fontWeight = FontWeight.Bold)
+                        Text("See All →", color = SamosaCrimson, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
@@ -687,8 +705,9 @@ fun CustomerHomeTab(
             if (filteredRestaurants.isEmpty()) {
                 item {
                     TakeIt3DCard(
-                        containerColor = Color.White,
-                        depthColor = Color(0xFFDCE1EA),
+                        containerColor = SamosaCard,
+                        depthColor = SamosaCardDepth,
+                        borderColor = SamosaBorderWarm,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
@@ -698,18 +717,18 @@ fun CustomerHomeTab(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Rounded.RestaurantMenu, null, tint = TakeItRed, modifier = Modifier.size(44.dp))
-                            Text("No restaurants live yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Rounded.RestaurantMenu, null, tint = SamosaCrimson, modifier = Modifier.size(44.dp))
+                            Text("No kitchens live yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = SamosaEspresso)
                             Text(
-                                "Admin can add live restaurants & dishes from Take It Admin Panel.",
+                                "Admin can add live kitchens & samosa combos from the Admin Panel.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TakeItMuted
+                                color = SamosaCocoa
                             )
                         }
                     }
                 }
             } else {
-                // Horizontal 3D Compact Restaurants
+                // Horizontal 3D Compact Kitchen Cards
                 item {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -726,15 +745,15 @@ fun CustomerHomeTab(
 
                 item {
                     Text(
-                        "All Restaurants Near You",
+                        "All Kitchens Near You",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
-                        color = TakeItInk,
+                        color = SamosaEspresso,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
 
-                // Vertical Full-Width 3D Restaurant Cards
+                // Vertical Full-Width 3D Kitchen Cards
                 items(filteredRestaurants, key = { it.id }) { r ->
                     FullRestaurantCard(
                         restaurant = r,
@@ -755,13 +774,14 @@ private fun CompactRestaurantCard(
     onClick: () -> Unit
 ) {
     TakeIt3DCard(
-        containerColor = Color.White,
-        depthColor = Color(0xFFD5DCE6),
-        cornerRadius = 20.dp,
+        containerColor = SamosaCard,
+        depthColor = SamosaCardDepth,
+        borderColor = SamosaBorderWarm,
+        cornerRadius = 22.dp,
         depth = 5.dp,
         shadowElevation = 8.dp,
         onClick = onClick,
-        modifier = Modifier.width(180.dp)
+        modifier = Modifier.width(184.dp)
     ) {
         Column {
             Box(
@@ -778,7 +798,7 @@ private fun CompactRestaurantCard(
                 if (restaurant.offerTag.isNotBlank()) {
                     Surface(
                         shape = RoundedCornerShape(bottomStart = 12.dp),
-                        color = TakeItRed,
+                        color = SamosaCrimson,
                         shadowElevation = 4.dp,
                         modifier = Modifier.align(Alignment.TopEnd)
                     ) {
@@ -807,25 +827,25 @@ private fun CompactRestaurantCard(
                     restaurant.name,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.ExtraBold,
-                    color = TakeItInk,
+                    color = SamosaEspresso,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Star, null, tint = TakeItGold, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Rounded.Star, null, tint = SamosaSaffron, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(3.dp))
                     Text(
                         "${restaurant.rating} (${restaurant.ratingCount})",
                         style = MaterialTheme.typography.labelSmall,
-                        color = TakeItInk,
+                        color = SamosaEspresso,
                         fontWeight = FontWeight.Bold
                     )
                 }
                 Text(
                     "${restaurant.deliveryTime} • ₹${restaurant.priceForTwo} for two",
                     style = MaterialTheme.typography.labelSmall,
-                    color = TakeItMuted,
+                    color = SamosaCocoa,
                     maxLines = 1
                 )
             }
@@ -842,8 +862,9 @@ fun FullRestaurantCard(
     modifier: Modifier = Modifier
 ) {
     TakeIt3DCard(
-        containerColor = Color.White,
-        depthColor = Color(0xFFD5DCE6),
+        containerColor = SamosaCard,
+        depthColor = SamosaCardDepth,
+        borderColor = SamosaBorderWarm,
         cornerRadius = 24.dp,
         depth = 6.dp,
         shadowElevation = 10.dp,
@@ -871,12 +892,33 @@ fun FullRestaurantCard(
                             Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)))
                         )
                 )
-                // 3D Favorite Orb
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = SamosaCard.copy(alpha = 0.94f),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Rounded.Timer, null, tint = SamosaCrimson, modifier = Modifier.size(13.dp))
+                        Text(
+                            restaurant.deliveryTime,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SamosaEspresso,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
                 TakeIt3DIconOrb(
                     icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    containerColor = Color.White.copy(alpha = 0.95f),
-                    depthColor = Color(0xFFD1D5DB),
-                    iconTint = if (isFavorite) TakeItRed else TakeItInk,
+                    containerColor = SamosaCard.copy(alpha = 0.95f),
+                    depthColor = SamosaCardDepth,
+                    iconTint = if (isFavorite) SamosaCrimson else SamosaEspresso,
                     size = 38.dp,
                     contentDescription = "Favorite",
                     onClick = onToggleFavorite,
@@ -887,7 +929,7 @@ fun FullRestaurantCard(
                 if (restaurant.offerTag.isNotBlank()) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = TakeItGreen,
+                        color = SamosaChutney,
                         shadowElevation = 4.dp,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -909,7 +951,7 @@ fun FullRestaurantCard(
                             .background(Color.Black.copy(alpha = 0.58f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Surface(shape = RoundedCornerShape(50), color = TakeItRed) {
+                        Surface(shape = RoundedCornerShape(50), color = SamosaCrimson) {
                             Text(
                                 "CURRENTLY CLOSED",
                                 color = Color.White,
@@ -932,7 +974,7 @@ fun FullRestaurantCard(
                             restaurant.name,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            color = TakeItInk,
+                            color = SamosaEspresso,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -941,7 +983,7 @@ fun FullRestaurantCard(
                             Icon(Icons.Rounded.Verified, null, tint = Color(0xFF2563EB), modifier = Modifier.size(16.dp))
                         }
                     }
-                    Surface(shape = RoundedCornerShape(9.dp), color = TakeItGreen, shadowElevation = 2.dp) {
+                    Surface(shape = RoundedCornerShape(9.dp), color = SamosaChutney, shadowElevation = 2.dp) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -954,7 +996,7 @@ fun FullRestaurantCard(
                 Text(
                     restaurant.cuisine,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TakeItMuted,
+                    color = SamosaCocoa,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -964,20 +1006,20 @@ fun FullRestaurantCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "${restaurant.deliveryTime} • ₹${restaurant.priceForTwo} for two",
+                        "₹${restaurant.priceForTwo} for two • ${restaurant.category}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = TakeItInk,
+                        color = SamosaEspresso,
                         fontWeight = FontWeight.SemiBold
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (restaurant.pureVegFlag) {
-                            Surface(shape = RoundedCornerShape(6.dp), color = TakeItGreenSoft) {
-                                Text("Pure Veg", style = MaterialTheme.typography.labelSmall, color = TakeItGreen, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                            Surface(shape = RoundedCornerShape(6.dp), color = SamosaChutneySoft) {
+                                Text("Pure Veg", style = MaterialTheme.typography.labelSmall, color = SamosaChutney, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                             }
                         }
                         if (restaurant.freeDeliveryFlag) {
-                            Surface(shape = RoundedCornerShape(6.dp), color = TakeItGoldSoft) {
-                                Text("Free Delivery", style = MaterialTheme.typography.labelSmall, color = TakeItRedDark, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                            Surface(shape = RoundedCornerShape(6.dp), color = SamosaTurmeric) {
+                                Text("Free Delivery", style = MaterialTheme.typography.labelSmall, color = SamosaMaroon, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                             }
                         }
                     }
@@ -1019,25 +1061,26 @@ fun RestaurantsListScreen(
     }
 
     Scaffold(
-        containerColor = TakeItBg,
+        containerColor = SamosaCream,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        if (selectedCategory == "All") "Restaurants" else "$selectedCategory Restaurants",
-                        fontWeight = FontWeight.ExtraBold
+                        if (selectedCategory == "All") "Kitchens" else "$selectedCategory Kitchens",
+                        fontWeight = FontWeight.ExtraBold,
+                        color = SamosaEspresso
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = SamosaEspresso)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SamosaCard)
             )
         }
     ) { padding ->
-        TakeIt3DBackdrop(TakeItRed, TakeItOrange, baseColor = TakeItBg) {
+        TakeIt3DBackdrop(SamosaCrimson, SamosaSaffron, baseColor = SamosaCream) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1049,13 +1092,13 @@ fun RestaurantsListScreen(
                     OutlinedTextField(
                         value = search,
                         onValueChange = { search = it },
-                        placeholder = { Text("Filter restaurants...") },
-                        leadingIcon = { Icon(Icons.Rounded.Search, null, tint = TakeItRed) },
+                        placeholder = { Text("Filter kitchens or dishes...") },
+                        leadingIcon = { Icon(Icons.Rounded.Search, null, tint = SamosaCrimson) },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White
+                            focusedContainerColor = SamosaCard,
+                            unfocusedContainerColor = SamosaCard
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1151,15 +1194,15 @@ fun RestaurantDetailScreen(
     val isFav = uiState.profile.favoriteRestaurantIds.contains(restaurant.id)
 
     TakeIt3DBackdrop(
-        accentPrimary = TakeItRed,
-        accentSecondary = TakeItGold,
-        baseColor = TakeItBg
+        accentPrimary = SamosaCrimson,
+        accentSecondary = SamosaSaffron,
+        baseColor = SamosaCream
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 116.dp)
         ) {
-            // Full-bleed Hero + 3D Overlapping Restaurant Sheet
+            // Full-bleed Hero + 3D Overlapping Kitchen Sheet
             item {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     FoodPhoto(
@@ -1174,7 +1217,7 @@ fun RestaurantDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(235.dp)
-                            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent, Color.Black.copy(alpha = 0.3f))))
+                            .background(Brush.verticalGradient(listOf(SamosaMaroon.copy(alpha = 0.55f), Color.Transparent, Color.Black.copy(alpha = 0.35f))))
                     )
                     Row(
                         modifier = Modifier
@@ -1185,18 +1228,18 @@ fun RestaurantDetailScreen(
                     ) {
                         TakeIt3DIconOrb(
                             icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                            containerColor = Color.White,
-                            depthColor = Color(0xFFD1D5DB),
-                            iconTint = TakeItInk,
+                            containerColor = SamosaCard,
+                            depthColor = SamosaCardDepth,
+                            iconTint = SamosaEspresso,
                             size = 44.dp,
                             contentDescription = "Back",
                             onClick = onBack
                         )
                         TakeIt3DIconOrb(
                             icon = if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                            containerColor = Color.White,
-                            depthColor = Color(0xFFD1D5DB),
-                            iconTint = if (isFav) TakeItRed else TakeItInk,
+                            containerColor = SamosaCard,
+                            depthColor = SamosaCardDepth,
+                            iconTint = if (isFav) SamosaCrimson else SamosaEspresso,
                             size = 44.dp,
                             contentDescription = "Favorite",
                             onClick = { onToggleFavorite(restaurant.id) }
@@ -1204,8 +1247,9 @@ fun RestaurantDetailScreen(
                     }
 
                     TakeIt3DCard(
-                        containerColor = Color.White,
-                        depthColor = Color(0xFFDCE2EB),
+                        containerColor = SamosaCard,
+                        depthColor = SamosaCardDepth,
+                        borderColor = SamosaBorderWarm,
                         cornerRadius = 28.dp,
                         depth = 5.dp,
                         shadowElevation = 12.dp,
@@ -1222,7 +1266,7 @@ fun RestaurantDetailScreen(
                                     restaurant.name,
                                     style = MaterialTheme.typography.headlineSmall,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = TakeItInk
+                                    color = SamosaEspresso
                                 )
                                 if (restaurant.verifiedFlag) {
                                     Spacer(Modifier.width(6.dp))
@@ -1230,37 +1274,37 @@ fun RestaurantDetailScreen(
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(Icons.Rounded.Star, null, tint = TakeItGold, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Star, null, tint = SamosaSaffron, modifier = Modifier.size(18.dp))
                                 Text(
                                     "${restaurant.rating} (${restaurant.ratingCount} ratings)",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = TakeItInk
+                                    color = SamosaEspresso
                                 )
-                                Text("• ${restaurant.deliveryTime} • ₹${restaurant.priceForTwo} for two", style = MaterialTheme.typography.bodySmall, color = TakeItMuted)
+                                Text("• ${restaurant.deliveryTime} • ₹${restaurant.priceForTwo} for two", style = MaterialTheme.typography.bodySmall, color = SamosaCocoa)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (restaurant.pureVegFlag) {
-                                    Surface(shape = RoundedCornerShape(8.dp), color = TakeItGreenSoft) {
-                                        Text("Pure Veg", style = MaterialTheme.typography.labelSmall, color = TakeItGreen, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                                    Surface(shape = RoundedCornerShape(8.dp), color = SamosaChutneySoft) {
+                                        Text("Pure Veg", style = MaterialTheme.typography.labelSmall, color = SamosaChutney, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                                     }
                                 }
                                 if (restaurant.freeDeliveryFlag) {
-                                    Surface(shape = RoundedCornerShape(8.dp), color = TakeItGoldSoft) {
-                                        Text("Free Delivery", style = MaterialTheme.typography.labelSmall, color = TakeItRedDark, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                                    Surface(shape = RoundedCornerShape(8.dp), color = SamosaTurmeric) {
+                                        Text("Free Delivery", style = MaterialTheme.typography.labelSmall, color = SamosaMaroon, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                                     }
                                 }
                                 if (!restaurant.openFlag) {
                                     Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFFEE2E2)) {
-                                        Text("Closed Right Now", style = MaterialTheme.typography.labelSmall, color = TakeItRed, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                                        Text("Closed Right Now", style = MaterialTheme.typography.labelSmall, color = SamosaCrimson, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                                     }
                                 }
                             }
 
                             TabRow(
                                 selectedTabIndex = selectedSectionTab,
-                                containerColor = Color.White,
-                                contentColor = TakeItRed
+                                containerColor = SamosaCard,
+                                contentColor = SamosaCrimson
                             ) {
                                 listOf("Menu (${dishes.size})", "Reviews (${restReviews.size})", "About").forEachIndexed { idx, label ->
                                     Tab(
@@ -1273,9 +1317,9 @@ fun RestaurantDetailScreen(
 
                             if (restaurant.offerTag.isNotBlank() && selectedSectionTab == 0) {
                                 TakeIt3DCard(
-                                    containerColor = TakeItGoldSoft,
-                                    depthColor = TakeItGold.darken3D(0.3f),
-                                    borderColor = TakeItGold,
+                                    containerColor = SamosaTurmeric,
+                                    depthColor = SamosaSaffron.darken3D(0.3f),
+                                    borderColor = SamosaSaffron,
                                     cornerRadius = 16.dp,
                                     depth = 3.dp,
                                     modifier = Modifier.fillMaxWidth()
@@ -1289,7 +1333,7 @@ fun RestaurantDetailScreen(
                                             modifier = Modifier
                                                 .size(38.dp)
                                                 .clip(CircleShape)
-                                                .background(TakeItRed),
+                                                .background(SamosaCrimson),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text("%", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
@@ -1299,12 +1343,12 @@ fun RestaurantDetailScreen(
                                                 "Flat ${restaurant.offerTag}",
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                color = TakeItInk
+                                                color = SamosaEspresso
                                             )
                                             Text(
                                                 "Use Code: ${restaurant.offerCode.ifBlank { "FOOD50" }} in Cart",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = TakeItMuted
+                                                color = SamosaCocoa
                                             )
                                         }
                                     }
@@ -1326,7 +1370,7 @@ fun RestaurantDetailScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Recommended Menu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                            Text("Recommended Menu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
                             FilterChip(
                                 selected = vegOnly,
                                 onClick = { vegOnly = !vegOnly },
@@ -1339,7 +1383,7 @@ fun RestaurantDetailScreen(
                         item {
                             Text(
                                 "No dishes available right now.",
-                                color = TakeItMuted,
+                                color = SamosaCocoa,
                                 modifier = Modifier.padding(24.dp)
                             )
                         }
@@ -1362,15 +1406,16 @@ fun RestaurantDetailScreen(
                         item {
                             Text(
                                 "No reviews yet. Order and leave the first 5-star review!",
-                                color = TakeItMuted,
+                                color = SamosaCocoa,
                                 modifier = Modifier.padding(24.dp)
                             )
                         }
                     } else {
                         items(restReviews, key = { it.id }) { rev ->
                             TakeIt3DCard(
-                                containerColor = Color.White,
-                                depthColor = Color(0xFFDCE2EB),
+                                containerColor = SamosaCard,
+                                depthColor = SamosaCardDepth,
+                                borderColor = SamosaBorderWarm,
                                 cornerRadius = 18.dp,
                                 depth = 4.dp,
                                 modifier = Modifier
@@ -1382,10 +1427,10 @@ fun RestaurantDetailScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text(rev.userName, fontWeight = FontWeight.Bold, color = TakeItInk)
-                                        Text("★ ${rev.rating}.0", color = TakeItGreen, fontWeight = FontWeight.ExtraBold)
+                                        Text(rev.userName, fontWeight = FontWeight.Bold, color = SamosaEspresso)
+                                        Text("★ ${rev.rating}.0", color = SamosaChutney, fontWeight = FontWeight.ExtraBold)
                                     }
-                                    Text(rev.comment, style = MaterialTheme.typography.bodySmall, color = TakeItMuted)
+                                    Text(rev.comment, style = MaterialTheme.typography.bodySmall, color = SamosaCocoa)
                                 }
                             }
                         }
@@ -1394,8 +1439,9 @@ fun RestaurantDetailScreen(
                 2 -> {
                     item {
                         TakeIt3DCard(
-                            containerColor = Color.White,
-                            depthColor = Color(0xFFDCE2EB),
+                            containerColor = SamosaCard,
+                            depthColor = SamosaCardDepth,
+                            borderColor = SamosaBorderWarm,
                             cornerRadius = 20.dp,
                             depth = 4.dp,
                             modifier = Modifier
@@ -1403,11 +1449,11 @@ fun RestaurantDetailScreen(
                                 .padding(16.dp)
                         ) {
                             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("About ${restaurant.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-                                Text("Cuisine: ${restaurant.cuisine}", color = TakeItInk)
-                                Text("Address: ${restaurant.address}", color = TakeItMuted)
-                                Text("Average Prep & Delivery: ${restaurant.deliveryTime}", color = TakeItMuted)
-                                Text("Fulfilled live by Take It Food Delivery Cloud.", style = MaterialTheme.typography.labelSmall, color = TakeItRed)
+                                Text("About ${restaurant.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
+                                Text("Cuisine: ${restaurant.cuisine}", color = SamosaEspresso)
+                                Text("Address: ${restaurant.address}", color = SamosaCocoa)
+                                Text("Average Prep & Delivery: ${restaurant.deliveryTime}", color = SamosaCocoa)
+                                Text("Fulfilled live by Samosa Party Express Cloud.", style = MaterialTheme.typography.labelSmall, color = SamosaCrimson)
                             }
                         }
                     }
@@ -1419,8 +1465,8 @@ fun RestaurantDetailScreen(
         if (uiState.cartItemCount > 0) {
             TakeIt3DButton(
                 onClick = onOpenCart,
-                containerColor = TakeItRed,
-                depthColor = TakeItRedDark.darken3D(0.4f),
+                containerColor = SamosaCrimson,
+                depthColor = SamosaMaroon,
                 contentColor = Color.White,
                 cornerRadius = 20.dp,
                 depth = 5.dp,
@@ -1446,7 +1492,7 @@ fun RestaurantDetailScreen(
                         )
                         Text(
                             "From ${uiState.cartRestaurantName}",
-                            color = TakeItGoldSoft,
+                            color = SamosaTurmeric,
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
@@ -1471,8 +1517,9 @@ private fun DishMenuCard(
     onDec: () -> Unit
 ) {
     TakeIt3DCard(
-        containerColor = Color.White,
-        depthColor = Color(0xFFD5DCE6),
+        containerColor = SamosaCard,
+        depthColor = SamosaCardDepth,
+        borderColor = SamosaBorderWarm,
         cornerRadius = 20.dp,
         depth = 4.dp,
         shadowElevation = 6.dp,
@@ -1490,6 +1537,7 @@ private fun DishMenuCard(
                     .size(88.dp)
                     .shadow(6.dp, RoundedCornerShape(16.dp))
                     .clip(RoundedCornerShape(16.dp))
+                    .border(1.5.dp, SamosaBorderWarm, RoundedCornerShape(16.dp))
             ) {
                 FoodPhoto(
                     imageUrl = dish.imageUrl,
@@ -1502,33 +1550,33 @@ private fun DishMenuCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     VegMarkIcon(dish.vegFlag)
                     if (dish.bestsellerFlag) {
-                        Surface(shape = RoundedCornerShape(6.dp), color = TakeItGoldSoft) {
-                            Text("Bestseller", style = MaterialTheme.typography.labelSmall, color = TakeItRedDark, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
+                        Surface(shape = RoundedCornerShape(6.dp), color = SamosaTurmeric) {
+                            Text("Bestseller", style = MaterialTheme.typography.labelSmall, color = SamosaMaroon, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
                         }
                     }
                 }
-                Text(dish.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = TakeItInk)
+                Text(dish.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
                 if (dish.description.isNotBlank()) {
-                    Text(dish.description, style = MaterialTheme.typography.labelSmall, color = TakeItMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(dish.description, style = MaterialTheme.typography.labelSmall, color = SamosaCocoa, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("₹${dish.price}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = TakeItInk)
+                    Text("₹${dish.price}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
                     if (dish.originalPrice > dish.price) {
                         Text(
                             "₹${dish.originalPrice}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = TakeItMuted,
+                            color = SamosaCocoa,
                             textDecoration = TextDecoration.LineThrough
                         )
                     }
                 }
             }
             if (!restaurantOpen || !dish.availableFlag) {
-                Surface(shape = RoundedCornerShape(10.dp), color = TakeItBg) {
+                Surface(shape = RoundedCornerShape(10.dp), color = SamosaCream) {
                     Text(
                         if (!dish.availableFlag) "Sold Out" else "Closed",
                         style = MaterialTheme.typography.labelSmall,
-                        color = TakeItMuted,
+                        color = SamosaCocoa,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                     )
@@ -1536,8 +1584,8 @@ private fun DishMenuCard(
             } else if (quantityInCart <= 0) {
                 TakeIt3DButton(
                     onClick = onAdd,
-                    containerColor = TakeItRed,
-                    depthColor = TakeItRedDark.darken3D(0.4f),
+                    containerColor = SamosaCrimson,
+                    depthColor = SamosaMaroon,
                     contentColor = Color.White,
                     cornerRadius = 14.dp,
                     depth = 4.dp,
@@ -1551,7 +1599,7 @@ private fun DishMenuCard(
             } else {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = TakeItRed,
+                    color = SamosaCrimson,
                     shadowElevation = 4.dp
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1597,23 +1645,26 @@ fun CustomerExploreTab(
         }
     }
 
-    TakeIt3DBackdrop(TakeItRed, TakeItOrange, baseColor = TakeItBg) {
+    TakeIt3DBackdrop(SamosaCrimson, SamosaSaffron, baseColor = SamosaCream) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 115.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                TakeIt3DCard(
-                    containerColor = Color.White,
-                    depthColor = Color(0xFFDCE2EB),
-                    cornerRadius = 24.dp,
-                    depth = 5.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .offset(y = 4.dp)
+                            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+                            .background(SamosaSaffron.darken3D(0.3f))
+                    )
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+                            .background(Brush.linearGradient(listOf(SamosaMaroon, SamosaCrimson)))
                             .statusBarsPadding()
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -1622,16 +1673,22 @@ fun CustomerExploreTab(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            TakeIt3DIconOrb(icon = Icons.Rounded.Explore, containerColor = TakeItRed, size = 36.dp)
+                            TakeIt3DIconOrb(
+                                icon = Icons.Rounded.Explore,
+                                containerColor = SamosaSaffron,
+                                depthColor = SamosaSaffron.darken3D(0.35f),
+                                iconTint = SamosaEspresso,
+                                size = 38.dp
+                            )
                             Column {
-                                Text("Explore Kitchens & Dishes", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                                Text("Filter by Veg, 4.4+ ratings, offers & categories", style = MaterialTheme.typography.labelSmall, color = TakeItMuted)
+                                Text("Samosa Party Kitchens", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                Text("Filter by Veg, 4.4+ ratings, offers & categories", style = MaterialTheme.typography.labelSmall, color = SamosaTurmeric)
                             }
                         }
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = TakeItBg,
-                            border = BorderStroke(1.dp, Color(0xFFDDE3EC)),
+                            shape = RoundedCornerShape(50),
+                            color = SamosaCard,
+                            border = BorderStroke(1.dp, SamosaSaffron.copy(alpha = 0.5f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(42.dp)
@@ -1639,27 +1696,27 @@ fun CustomerExploreTab(
                             Row(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(horizontal = 12.dp),
+                                    .padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.Search, "Search Explore", tint = TakeItRed, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Search, "Search Explore", tint = SamosaCrimson, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                                     if (search.isEmpty()) {
-                                        Text("Search kitchens, cuisines...", color = TakeItMuted, fontSize = 13.sp)
+                                        Text("Search kitchens, samosas, cuisines...", color = SamosaCocoa, fontSize = 13.sp)
                                     }
                                     BasicTextField(
                                         value = search,
                                         onValueChange = { search = it },
                                         singleLine = true,
-                                        textStyle = TextStyle(color = TakeItInk, fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                                        cursorBrush = SolidColor(TakeItRed),
+                                        textStyle = TextStyle(color = SamosaEspresso, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                                        cursorBrush = SolidColor(SamosaCrimson),
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                                 if (search.isNotBlank()) {
                                     IconButton(onClick = { search = "" }, modifier = Modifier.size(26.dp)) {
-                                        Icon(Icons.Rounded.Close, "Clear", tint = TakeItMuted, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Rounded.Close, "Clear", tint = SamosaCocoa, modifier = Modifier.size(16.dp))
                                     }
                                 }
                             }
@@ -1712,7 +1769,7 @@ fun CustomerExploreTab(
                             .padding(vertical = 48.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("No restaurants match these filters.", color = TakeItMuted)
+                        Text("No kitchens match these filters.", color = SamosaCocoa)
                     }
                 }
             } else {

@@ -319,8 +319,8 @@ private fun AuthenticatedTakeItShell(
                     ) { data ->
                         Snackbar(
                             snackbarData = data,
-                            containerColor = TakeItInk,
-                            contentColor = Color.White
+                            containerColor = SamosaMaroon,
+                            contentColor = SamosaTurmeric
                         )
                     }
                 }
@@ -342,7 +342,7 @@ private fun CustomerAppRoot(
     val showBottomBar = uiState.currentCustomerScreen == CustomerScreen.MainTabs
 
     Scaffold(
-        containerColor = TakeItBg,
+        containerColor = SamosaCream,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
@@ -364,11 +364,11 @@ private fun CustomerAppRoot(
                             onClick = { viewModel.selectCustomerTab(tab) }
                         )
                     },
-                    containerColor = Color.White,
-                    activePodColor = TakeItRed,
+                    containerColor = SamosaCard,
+                    activePodColor = SamosaCrimson,
                     activeContentColor = Color.White,
-                    inactiveColor = TakeItMuted,
-                    borderColor = TakeItBorder
+                    inactiveColor = SamosaCocoa,
+                    borderColor = SamosaBorderWarm
                 )
             }
         }
@@ -549,9 +549,9 @@ private fun CustomerMaintenanceScreen(
     onSignOut: () -> Unit
 ) {
     TakeIt3DBackdrop(
-        accentPrimary = TakeItRed,
-        accentSecondary = TakeItOrange,
-        baseColor = TakeItBg
+        accentPrimary = SamosaCrimson,
+        accentSecondary = SamosaSaffron,
+        baseColor = SamosaCream
     ) {
         Box(
             modifier = Modifier
@@ -562,9 +562,9 @@ private fun CustomerMaintenanceScreen(
             contentAlignment = Alignment.Center
         ) {
             TakeIt3DCard(
-                containerColor = Color.White,
-                depthColor = Color(0xFFD5DAE3),
-                borderColor = TakeItBorder,
+                containerColor = SamosaCard,
+                depthColor = SamosaCardDepth,
+                borderColor = SamosaBorderWarm,
                 cornerRadius = 26.dp,
                 depth = 6.dp,
                 shadowElevation = 14.dp,
@@ -578,32 +578,32 @@ private fun CustomerMaintenanceScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.logo_takeit_food),
-                        contentDescription = "Take It Logo",
+                        painter = painterResource(R.drawable.img_samosa_party_icon),
+                        contentDescription = "Samosa Party Logo",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(90.dp)
+                            .size(94.dp)
                             .clip(CircleShape)
-                            .border(2.5.dp, TakeItRed, CircleShape)
+                            .border(2.5.dp, SamosaSaffron, CircleShape)
                     )
-                    Icon(Icons.Rounded.Engineering, null, tint = TakeItOrange, modifier = Modifier.size(40.dp))
+                    Icon(Icons.Rounded.Engineering, null, tint = SamosaSaffron, modifier = Modifier.size(40.dp))
                     Text(
-                        "Take It is Under Maintenance",
+                        "Samosa Party is Under Maintenance",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = TakeItInk,
+                        color = SamosaEspresso,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        "Our kitchens & delivery systems are getting an upgrade. We'll be back online shortly!\nSupport: ${config.supportPhone}",
+                        "Our kitchens & delivery systems are getting an upgrade. We'll be back with hot samosas shortly!\nSupport: ${config.supportPhone}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TakeItMuted,
+                        color = SamosaCocoa,
                         textAlign = TextAlign.Center
                     )
                     TakeIt3DButton(
                         onClick = onSignOut,
-                        containerColor = TakeItRed,
-                        depthColor = TakeItRed.darken3D(0.38f),
+                        containerColor = SamosaCrimson,
+                        depthColor = SamosaMaroon,
                         contentColor = Color.White,
                         cornerRadius = 16.dp,
                         depth = 4.dp,

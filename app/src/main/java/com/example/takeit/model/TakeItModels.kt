@@ -128,6 +128,8 @@ data class FoodCategoryItem(
 )
 
 val TakeItFoodCategories = listOf(
+    FoodCategoryItem("Samosas", "🥟", R.drawable.img_samosa_party_hero),
+    FoodCategoryItem("Chai & Drinks", "☕", R.drawable.img_samosa_party_welcome),
     FoodCategoryItem("Pizza", "🍕", R.drawable.img_takeit_pizza_offer_1795427326877),
     FoodCategoryItem("Burger", "🍔", R.drawable.img_takeit_hero_burger_1795427328311),
     FoodCategoryItem("Biryani", "🍛", R.drawable.img_food_feast_1795421416008),
@@ -135,9 +137,9 @@ val TakeItFoodCategories = listOf(
     FoodCategoryItem("South Indian", "🥞", R.drawable.img_takeit_main_hero_1795429839427),
     FoodCategoryItem("North Indian", "🍲", R.drawable.img_food_feast_1795421416008),
     FoodCategoryItem("Desserts", "🍰", R.drawable.img_takeit_hero_burger_1795427328311),
-    FoodCategoryItem("Snacks", "🍟", R.drawable.img_takeit_pizza_offer_1795427326877),
+    FoodCategoryItem("Snacks", "🍟", R.drawable.img_samosa_party_hero),
     FoodCategoryItem("Healthy", "🥗", R.drawable.img_grocery_basket_1795421415559),
-    FoodCategoryItem("All", "🍽️", R.drawable.logo_takeit_food)
+    FoodCategoryItem("All", "🍽️", R.drawable.img_samosa_party_icon)
 )
 
 val TakeItDishSections = listOf(
@@ -155,8 +157,10 @@ val TakeItDishSections = listOf(
 fun resolveFoodDrawable(categoryOrName: String): Int {
     val q = categoryOrName.lowercase()
     return when {
+        q.contains("samosa") || q.contains("chaat") || q.contains("kachori") || q.contains("pakora") || q.contains("snack") || q.contains("combo") -> R.drawable.img_samosa_party_hero
+        q.contains("chai") || q.contains("tea") || q.contains("kulhad") || q.contains("coffee") || q.contains("beverage") || q.contains("drink") -> R.drawable.img_samosa_party_welcome
         q.contains("pizza") || q.contains("margherita") || q.contains("garlic") -> R.drawable.img_takeit_pizza_offer_1795427326877
-        q.contains("burger") || q.contains("fries") || q.contains("snack") || q.contains("dessert") || q.contains("cake") -> R.drawable.img_takeit_hero_burger_1795427328311
+        q.contains("burger") || q.contains("fries") || q.contains("dessert") || q.contains("cake") -> R.drawable.img_takeit_hero_burger_1795427328311
         q.contains("healthy") || q.contains("salad") || q.contains("bowl") -> R.drawable.img_grocery_basket_1795421415559
         else -> R.drawable.img_food_feast_1795421416008
     }
@@ -194,13 +198,13 @@ data class HeroBannerSlide(
 @IgnoreExtraProperties
 data class TakeItAppConfig(
     @DocumentId val id: String = "live",
-    val appName: String = "Take It",
+    val appName: String = "Samosa Party",
     val cityName: String = "Greater Noida",
-    val heroBannerTitle: String = "Flat 50% OFF",
-    val heroBannerSubtitle: String = "on your Favourite Food",
+    val heroBannerTitle: String = "Samosa Party Special",
+    val heroBannerSubtitle: String = "Flat 50% OFF on Crispy Samosas & Chai",
     val heroBannerCode: String = "FOOD50",
-    val lateNightTitle: String = "Late Night Cravings?",
-    val lateNightSubtitle: String = "We're Here! Hot meals till 3 AM",
+    val lateNightTitle: String = "Midnight Samosa & Chai?",
+    val lateNightSubtitle: String = "Piping hot snacks & meals till 3 AM",
     val deliveryFee: Int = 20,
     val platformFee: Int = 5,
     val gstPercent: Int = 5,
@@ -217,7 +221,7 @@ data class TakeItAppConfig(
     val peakMultiplier: Double = 1.0,
     val cancellationFee: Int = 25,
     val walletMinTopup: Int = 50,
-    val aboutUsText: String = "Take It Super Suite connects Food Delivery, RideX Smart Mobility & MoveX Logistics on one live Firebase platform.",
+    val aboutUsText: String = "Samosa Party delivers crispy gourmet samosas, kulhad chai & top local kitchens on a live Firebase platform alongside RideX & MoveX.",
     val termsText: String = "Verify the 4-digit OTP before boarding or handing over parcels. Emergency SOS shares live GPS coordinates with trusted contacts and Admin.",
     val privacyText: String = "Profile, addresses, emergency contacts and live trip coordinates are encrypted in Firebase Firestore strictly for service fulfilment.",
     val announcementText: String = "",
@@ -356,7 +360,7 @@ data class FoodOrder(
 data class TakeItUserProfile(
     @DocumentId val id: String = "",
     val userId: String = "",
-    val name: String = "Take It Foodie",
+    val name: String = "Samosa Party Guest",
     val email: String = "",
     val phone: String = "",
     val avatarUrl: String = "",

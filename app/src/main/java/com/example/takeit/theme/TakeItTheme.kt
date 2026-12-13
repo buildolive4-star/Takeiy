@@ -14,7 +14,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ZiporaTypography
 
-// --- Zomato / FoodieX Inspired Customer Palette ---
+// --- Samosa Party Customer Palette (Warm Chai-Cream, Tandoori Maroon, Saffron & Mint Chutney) ---
+val SamosaMaroon = Color(0xFF620B14)
+val SamosaCrimson = Color(0xFFC81E2B)
+val SamosaSaffron = Color(0xFFF59E0B)
+val SamosaTurmeric = Color(0xFFFEF3C7)
+val SamosaCream = Color(0xFFFFF8EE)
+val SamosaCard = Color(0xFFFFFDF9)
+val SamosaEspresso = Color(0xFF23110D)
+val SamosaCocoa = Color(0xFF785A4E)
+val SamosaChutney = Color(0xFF15803D)
+val SamosaChutneySoft = Color(0xFFDCFCE7)
+val SamosaBorderWarm = Color(0xFFEFDBC3)
+val SamosaCardDepth = Color(0xFFE6CEB0)
+
+// --- Shared Legacy / Cross-App Palette (RideX, MoveX, Admin Analytics) ---
 val TakeItRed = Color(0xFFE23744)
 val TakeItRedDark = Color(0xFFB91C2B)
 val TakeItOrange = Color(0xFFFF5A1F)
@@ -42,23 +56,23 @@ val AdminInk = Color(0xFFF8FAFC)
 val AdminMuted = Color(0xFF94A3B8)
 
 private val CustomerColorScheme = lightColorScheme(
-    primary = TakeItRed,
+    primary = SamosaCrimson,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFE4E6),
-    onPrimaryContainer = TakeItRedDark,
-    secondary = TakeItOrange,
-    onSecondary = Color.White,
-    secondaryContainer = TakeItGoldSoft,
-    onSecondaryContainer = TakeItInk,
-    tertiary = TakeItGreen,
+    primaryContainer = SamosaTurmeric,
+    onPrimaryContainer = SamosaMaroon,
+    secondary = SamosaSaffron,
+    onSecondary = SamosaEspresso,
+    secondaryContainer = SamosaTurmeric,
+    onSecondaryContainer = SamosaEspresso,
+    tertiary = SamosaChutney,
     onTertiary = Color.White,
-    background = TakeItBg,
-    onBackground = TakeItInk,
-    surface = TakeItSurface,
-    onSurface = TakeItInk,
-    surfaceVariant = Color(0xFFF1F5F9),
-    onSurfaceVariant = TakeItMuted,
-    outline = TakeItBorder,
+    background = SamosaCream,
+    onBackground = SamosaEspresso,
+    surface = SamosaCard,
+    onSurface = SamosaEspresso,
+    surfaceVariant = Color(0xFFF9EFE2),
+    onSurfaceVariant = SamosaCocoa,
+    outline = SamosaBorderWarm,
     error = Color(0xFFDC2626),
     onError = Color.White
 )

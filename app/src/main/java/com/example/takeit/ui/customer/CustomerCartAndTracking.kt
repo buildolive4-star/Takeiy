@@ -140,31 +140,31 @@ fun CustomerCartScreen(
     }
 
     Scaffold(
-        containerColor = TakeItBg,
+        containerColor = SamosaCream,
         topBar = {
             TopAppBar(
-                title = { Text("Your Cart", fontWeight = FontWeight.ExtraBold) },
+                title = { Text("Your Cart", fontWeight = FontWeight.ExtraBold, color = SamosaEspresso) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = SamosaEspresso)
                     }
                 },
                 actions = {
                     if (uiState.cart.isNotEmpty()) {
                         IconButton(onClick = onClearCart) {
-                            Icon(Icons.Rounded.DeleteOutline, "Clear Cart", tint = TakeItRed)
+                            Icon(Icons.Rounded.DeleteOutline, "Clear Cart", tint = SamosaCrimson)
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SamosaCard)
             )
         },
         bottomBar = {
             if (uiState.cart.isNotEmpty()) {
                 Surface(
-                    color = Color.White,
+                    color = SamosaCard,
                     shadowElevation = 18.dp,
-                    border = BorderStroke(1.dp, TakeItBorder),
+                    border = BorderStroke(1.dp, SamosaBorderWarm),
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
                 ) {
                     Row(
@@ -180,23 +180,23 @@ fun CustomerCartScreen(
                                 text = "₹${uiState.cartTotalPayable}",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = TakeItInk
+                                color = SamosaEspresso
                             )
                             Text(
                                 text = when (selectedMethod) {
                                     "RAZORPAY" -> "via Razorpay UPI/Card"
-                                    "WALLET" -> "via Take It Wallet"
+                                    "WALLET" -> "via Samosa Party Wallet"
                                     else -> "Cash on Delivery"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = TakeItGreen,
+                                color = SamosaChutney,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         TakeIt3DButton(
                             onClick = triggerPayment,
-                            containerColor = TakeItRed,
-                            depthColor = TakeItRedDark.darken3D(0.4f),
+                            containerColor = SamosaCrimson,
+                            depthColor = SamosaMaroon,
                             contentColor = Color.White,
                             cornerRadius = 16.dp,
                             depth = 5.dp,
@@ -222,7 +222,7 @@ fun CustomerCartScreen(
             }
         }
     ) { padding ->
-        TakeIt3DBackdrop(TakeItRed, TakeItGold, baseColor = TakeItBg) {
+        TakeIt3DBackdrop(SamosaCrimson, SamosaSaffron, baseColor = SamosaCream) {
             if (uiState.cart.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -231,8 +231,9 @@ fun CustomerCartScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     TakeIt3DCard(
-                        containerColor = Color.White,
-                        depthColor = Color(0xFFD5DCE6),
+                        containerColor = SamosaCard,
+                        depthColor = SamosaCardDepth,
+                        borderColor = SamosaBorderWarm,
                         cornerRadius = 26.dp,
                         depth = 6.dp,
                         modifier = Modifier
@@ -248,20 +249,20 @@ fun CustomerCartScreen(
                         ) {
                             TakeIt3DIconOrb(
                                 icon = Icons.Rounded.ShoppingBag,
-                                containerColor = TakeItRed,
+                                containerColor = SamosaCrimson,
                                 iconTint = Color.White,
                                 size = 72.dp
                             )
-                            Text("Your food cart is empty", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                            Text("Add delicious dishes from top restaurants to start ordering!", color = TakeItMuted, textAlign = TextAlign.Center)
+                            Text("Your Samosa Party cart is empty", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = SamosaEspresso, textAlign = TextAlign.Center)
+                            Text("Add crispy samosas, chai & delicious meals to start ordering!", color = SamosaCocoa, textAlign = TextAlign.Center)
                             TakeIt3DButton(
                                 onClick = onBack,
-                                containerColor = TakeItRed,
-                                depthColor = TakeItRedDark.darken3D(0.4f),
+                                containerColor = SamosaCrimson,
+                                depthColor = SamosaMaroon,
                                 height = 50.dp,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Explore Restaurants", fontWeight = FontWeight.ExtraBold)
+                                Text("Explore Kitchens", fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
@@ -274,11 +275,12 @@ fun CustomerCartScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // 3D Restaurant Header Card
+                    // 3D Kitchen Header Card
                     item {
                         TakeIt3DCard(
-                            containerColor = Color.White,
-                            depthColor = Color(0xFFD5DCE6),
+                            containerColor = SamosaCard,
+                            depthColor = SamosaCardDepth,
+                            borderColor = SamosaBorderWarm,
                             cornerRadius = 20.dp,
                             depth = 4.dp
                         ) {
@@ -290,26 +292,26 @@ fun CustomerCartScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Image(
-                                    painter = painterResource(R.drawable.logo_takeit_food),
-                                    contentDescription = "Restaurant",
+                                    painter = painterResource(R.drawable.img_samosa_party_icon),
+                                    contentDescription = "Samosa Party Kitchen",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
                                         .size(48.dp)
                                         .shadow(4.dp, CircleShape)
                                         .clip(CircleShape)
-                                        .border(1.5.dp, TakeItGold, CircleShape)
+                                        .border(1.5.dp, SamosaSaffron, CircleShape)
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(uiState.cartRestaurantName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                                    Text(uiState.cartRestaurantName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
                                     Text(
                                         "Delivering to ${uiState.profile.activeAddressLabel}: ${uiState.profile.activeAddressLine}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = TakeItMuted,
+                                        color = SamosaCocoa,
                                         maxLines = 1
                                     )
                                 }
                                 TextButton(onClick = onOpenAddresses) {
-                                    Text("Change", color = TakeItRed, fontWeight = FontWeight.Bold)
+                                    Text("Change", color = SamosaCrimson, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -318,8 +320,9 @@ fun CustomerCartScreen(
                     // 3D Cart Items List
                     item {
                         TakeIt3DCard(
-                            containerColor = Color.White,
-                            depthColor = Color(0xFFD5DCE6),
+                            containerColor = SamosaCard,
+                            depthColor = SamosaCardDepth,
+                            borderColor = SamosaBorderWarm,
                             cornerRadius = 20.dp,
                             depth = 5.dp
                         ) {
@@ -342,28 +345,28 @@ fun CustomerCartScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 VegMarkIcon(item.menuItem.vegFlag)
-                                                Text(item.menuItem.name, fontWeight = FontWeight.Bold, color = TakeItInk)
+                                                Text(item.menuItem.name, fontWeight = FontWeight.Bold, color = SamosaEspresso)
                                             }
-                                            Text("₹${item.menuItem.price} each", style = MaterialTheme.typography.labelSmall, color = TakeItMuted)
+                                            Text("₹${item.menuItem.price} each", style = MaterialTheme.typography.labelSmall, color = SamosaCocoa)
                                         }
-                                        Surface(shape = RoundedCornerShape(12.dp), color = TakeItBg, border = BorderStroke(1.dp, TakeItBorder)) {
+                                        Surface(shape = RoundedCornerShape(12.dp), color = SamosaCream, border = BorderStroke(1.dp, SamosaBorderWarm)) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 IconButton(onClick = { onUpdateQty(item.menuItem.id, -1) }, modifier = Modifier.size(30.dp)) {
-                                                    Icon(Icons.Rounded.Remove, "Dec", tint = TakeItRed, modifier = Modifier.size(16.dp))
+                                                    Icon(Icons.Rounded.Remove, "Dec", tint = SamosaCrimson, modifier = Modifier.size(16.dp))
                                                 }
-                                                Text("${item.quantity}", fontWeight = FontWeight.ExtraBold, color = TakeItInk)
+                                                Text("${item.quantity}", fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
                                                 IconButton(onClick = { onUpdateQty(item.menuItem.id, 1) }, modifier = Modifier.size(30.dp)) {
-                                                    Icon(Icons.Rounded.Add, "Inc", tint = TakeItRed, modifier = Modifier.size(16.dp))
+                                                    Icon(Icons.Rounded.Add, "Inc", tint = SamosaCrimson, modifier = Modifier.size(16.dp))
                                                 }
                                             }
                                         }
                                         Text(
                                             "₹${item.menuItem.price * item.quantity}",
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = TakeItInk
+                                            color = SamosaEspresso
                                         )
                                     }
-                                    if (index < uiState.cart.lastIndex) HorizontalDivider(color = TakeItBorder)
+                                    if (index < uiState.cart.lastIndex) HorizontalDivider(color = SamosaBorderWarm)
                                 }
                             }
                         }
@@ -372,8 +375,9 @@ fun CustomerCartScreen(
                     // 3D Apply Coupon Card
                     item {
                         TakeIt3DCard(
-                            containerColor = Color.White,
-                            depthColor = Color(0xFFD5DCE6),
+                            containerColor = SamosaCard,
+                            depthColor = SamosaCardDepth,
+                            borderColor = SamosaBorderWarm,
                             cornerRadius = 20.dp,
                             depth = 4.dp,
                             onClick = { showCouponSheet = true },
@@ -391,28 +395,28 @@ fun CustomerCartScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     TakeIt3DIconOrb(
                                         icon = Icons.Rounded.LocalOffer,
-                                        containerColor = TakeItGreen,
+                                        containerColor = SamosaChutney,
                                         size = 38.dp
                                     )
                                     Column {
                                         Text(
-                                            if (uiState.appliedCoupon != null) "Coupon Applied: ${uiState.appliedCoupon.code}" else "Apply Coupon",
+                                            if (uiState.appliedCoupon != null) "Coupon Applied: ${uiState.appliedCoupon.code}" else "Apply Party Coupon",
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = if (uiState.appliedCoupon != null) TakeItGreen else TakeItInk
+                                            color = if (uiState.appliedCoupon != null) SamosaChutney else SamosaEspresso
                                         )
                                         Text(
                                             if (uiState.appliedCoupon != null) "You saved ₹${uiState.calculatedDiscount}!" else "${uiState.coupons.count { it.activeFlag }} live offers available",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = TakeItMuted
+                                            color = SamosaCocoa
                                         )
                                     }
                                 }
                                 if (uiState.appliedCoupon != null) {
                                     TextButton(onClick = onRemoveCoupon) {
-                                        Text("Remove", color = TakeItRed, fontWeight = FontWeight.Bold)
+                                        Text("Remove", color = SamosaCrimson, fontWeight = FontWeight.Bold)
                                     }
                                 } else {
-                                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = TakeItMuted)
+                                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = SamosaCocoa)
                                 }
                             }
                         }
@@ -421,24 +425,25 @@ fun CustomerCartScreen(
                     // 3D Payment Method Selection Card
                     item {
                         TakeIt3DCard(
-                            containerColor = Color.White,
-                            depthColor = Color(0xFFD5DCE6),
+                            containerColor = SamosaCard,
+                            depthColor = SamosaCardDepth,
+                            borderColor = SamosaBorderWarm,
                             cornerRadius = 20.dp,
                             depth = 5.dp
                         ) {
                             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("Choose Payment Method", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+                                Text("Choose Payment Method", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
                                 val methods = listOf(
                                     Triple("RAZORPAY", "UPI / Cards / NetBanking (Razorpay Chrome)", "Instant verified online payment via jaiambey.shop"),
-                                    Triple("WALLET", "Take It Wallet (Balance: ₹${uiState.profile.walletBalance.toInt()})", "Pay instantly with zero checkout wait"),
+                                    Triple("WALLET", "Samosa Party Wallet (Balance: ₹${uiState.profile.walletBalance.toInt()})", "Pay instantly with zero checkout wait"),
                                     Triple("COD", "Cash on Delivery", "Pay cash or UPI to delivery partner at doorstep")
                                 )
                                 methods.forEach { (code, title, sub) ->
                                     val selected = selectedMethod == code
                                     TakeIt3DCard(
-                                        containerColor = if (selected) Color(0xFFFFF1F2) else TakeItBg,
-                                        depthColor = if (selected) TakeItRed.darken3D(0.25f) else Color(0xFFD5DCE6),
-                                        borderColor = if (selected) TakeItRed else TakeItBorder,
+                                        containerColor = if (selected) SamosaTurmeric else SamosaCream,
+                                        depthColor = if (selected) SamosaSaffron.darken3D(0.28f) else SamosaCardDepth,
+                                        borderColor = if (selected) SamosaCrimson else SamosaBorderWarm,
                                         cornerRadius = 15.dp,
                                         depth = if (selected) 4.dp else 2.dp,
                                         onClick = { selectedMethod = code },
@@ -451,8 +456,8 @@ fun CustomerCartScreen(
                                             RadioButton(selected = selected, onClick = { selectedMethod = code })
                                             Spacer(Modifier.width(6.dp))
                                             Column {
-                                                Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = TakeItInk)
-                                                Text(sub, style = MaterialTheme.typography.labelSmall, color = TakeItMuted)
+                                                Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = SamosaEspresso)
+                                                Text(sub, style = MaterialTheme.typography.labelSmall, color = SamosaCocoa)
                                             }
                                         }
                                     }
@@ -461,11 +466,12 @@ fun CustomerCartScreen(
                         }
                     }
 
-                    // 3D Bill Breakdown with Golden 3D Total Payable Slab!
+                    // 3D Bill Breakdown with Saffron 3D Total Payable Slab
                     item {
                         TakeIt3DCard(
-                            containerColor = Color.White,
-                            depthColor = Color(0xFFD5DCE6),
+                            containerColor = SamosaCard,
+                            depthColor = SamosaCardDepth,
+                            borderColor = SamosaBorderWarm,
                             cornerRadius = 20.dp,
                             depth = 5.dp
                         ) {
@@ -474,18 +480,18 @@ fun CustomerCartScreen(
                                 BillRow(
                                     "Delivery Fee",
                                     if (uiState.calculatedDeliveryFee == 0) "FREE" else "₹${uiState.calculatedDeliveryFee}",
-                                    valueColor = if (uiState.calculatedDeliveryFee == 0) TakeItGreen else TakeItInk
+                                    valueColor = if (uiState.calculatedDeliveryFee == 0) SamosaChutney else SamosaEspresso
                                 )
                                 BillRow("Platform Fee", "₹${uiState.calculatedPlatformFee}")
                                 BillRow("GST & Taxes (${uiState.config.gstPercent}%)", "₹${uiState.calculatedGst}")
                                 if (uiState.calculatedDiscount > 0) {
-                                    BillRow("Coupon Discount", "- ₹${uiState.calculatedDiscount}", valueColor = TakeItGreen)
+                                    BillRow("Coupon Discount", "- ₹${uiState.calculatedDiscount}", valueColor = SamosaChutney)
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 TakeIt3DCard(
-                                    containerColor = TakeItGold,
-                                    depthColor = TakeItGold.darken3D(0.35f),
-                                    borderColor = TakeItGold.lighten3D(0.4f),
+                                    containerColor = SamosaSaffron,
+                                    depthColor = SamosaSaffron.darken3D(0.35f),
+                                    borderColor = SamosaTurmeric,
                                     cornerRadius = 16.dp,
                                     depth = 4.dp
                                 ) {
@@ -496,8 +502,8 @@ fun CustomerCartScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("Total Payable", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = TakeItInk)
-                                        Text("₹${uiState.cartTotalPayable}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = TakeItInk)
+                                        Text("Total Payable", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
+                                        Text("₹${uiState.cartTotalPayable}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
                                     }
                                 }
                             }
@@ -508,9 +514,9 @@ fun CustomerCartScreen(
                     if (pendingOrderRef != null) {
                         item {
                             TakeIt3DCard(
-                                containerColor = TakeItGoldSoft,
-                                depthColor = TakeItGold.darken3D(0.3f),
-                                borderColor = TakeItGold,
+                                containerColor = SamosaTurmeric,
+                                depthColor = SamosaSaffron.darken3D(0.3f),
+                                borderColor = SamosaSaffron,
                                 cornerRadius = 18.dp,
                                 depth = 4.dp
                             ) {
@@ -521,7 +527,7 @@ fun CustomerCartScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("Completed Razorpay in Chrome?", fontWeight = FontWeight.Bold, color = TakeItInk)
+                                    Text("Completed Razorpay in Chrome?", fontWeight = FontWeight.Bold, color = SamosaEspresso)
                                     Button(
                                         onClick = {
                                             val ref = pendingOrderRef ?: return@Button
@@ -537,7 +543,7 @@ fun CustomerCartScreen(
                                                 }
                                             }
                                         },
-                                        colors = ButtonDefaults.buttonColors(containerColor = TakeItGreen)
+                                        colors = ButtonDefaults.buttonColors(containerColor = SamosaChutney)
                                     ) {
                                         Text(if (isVerifyingPayment) "Checking..." else "Verify Now")
                                     }
@@ -550,8 +556,8 @@ fun CustomerCartScreen(
                     item {
                         TakeIt3DButton(
                             onClick = triggerPayment,
-                            containerColor = TakeItRed,
-                            depthColor = TakeItRedDark.darken3D(0.4f),
+                            containerColor = SamosaCrimson,
+                            depthColor = SamosaMaroon,
                             contentColor = Color.White,
                             cornerRadius = 24.dp,
                             depth = 5.dp,
@@ -580,18 +586,18 @@ fun CustomerCartScreen(
     if (showCouponSheet) {
         AlertDialog(
             onDismissRequest = { showCouponSheet = false },
-            title = { Text("Live Take It Coupons", fontWeight = FontWeight.ExtraBold) },
+            title = { Text("Live Samosa Party Coupons", fontWeight = FontWeight.ExtraBold) },
             text = {
                 val activeCoupons = uiState.coupons.filter { it.activeFlag }
                 if (activeCoupons.isEmpty()) {
-                    Text("No active coupons right now.", color = TakeItMuted)
+                    Text("No active coupons right now.", color = SamosaCocoa)
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         activeCoupons.forEach { c ->
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = TakeItBg,
-                                border = BorderStroke(1.dp, TakeItBorder),
+                                color = SamosaCream,
+                                border = BorderStroke(1.dp, SamosaBorderWarm),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
@@ -604,11 +610,11 @@ fun CustomerCartScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text(c.code, fontWeight = FontWeight.ExtraBold, color = TakeItRed)
-                                        Text("APPLY", fontWeight = FontWeight.ExtraBold, color = TakeItGreen)
+                                        Text(c.code, fontWeight = FontWeight.ExtraBold, color = SamosaCrimson)
+                                        Text("APPLY", fontWeight = FontWeight.ExtraBold, color = SamosaChutney)
                                     }
-                                    Text(c.title, fontWeight = FontWeight.Bold)
-                                    Text("${c.description} (Min ₹${c.minOrderAmount})", style = MaterialTheme.typography.labelSmall, color = TakeItMuted)
+                                    Text(c.title, fontWeight = FontWeight.Bold, color = SamosaEspresso)
+                                    Text("${c.description} (Min ₹${c.minOrderAmount})", style = MaterialTheme.typography.labelSmall, color = SamosaCocoa)
                                 }
                             }
                         }
@@ -623,9 +629,9 @@ fun CustomerCartScreen(
 }
 
 @Composable
-private fun BillRow(label: String, value: String, valueColor: Color = TakeItInk) {
+private fun BillRow(label: String, value: String, valueColor: Color = SamosaEspresso) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = TakeItMuted)
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = SamosaCocoa)
         Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = valueColor)
     }
 }
@@ -680,20 +686,20 @@ fun TrackOrderScreen(
     )
 
     Scaffold(
-        containerColor = TakeItBg,
+        containerColor = SamosaCream,
         topBar = {
             TopAppBar(
-                title = { Text("Track Order • ${order.orderNumber}", fontWeight = FontWeight.ExtraBold) },
+                title = { Text("Track Order • ${order.orderNumber}", fontWeight = FontWeight.ExtraBold, color = SamosaEspresso) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = SamosaEspresso)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SamosaCard)
             )
         }
     ) { padding ->
-        TakeIt3DBackdrop(TakeItGreen, Color(0xFF2563EB), baseColor = TakeItBg) {
+        TakeIt3DBackdrop(SamosaChutney, SamosaSaffron, baseColor = SamosaCream) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -705,8 +711,8 @@ fun TrackOrderScreen(
                 item {
                     TakeIt3DCard(
                         containerColor = Color(0xFFE8F1FF),
-                        depthColor = Color(0xFF93C5FD),
-                        borderColor = Color.White,
+                        depthColor = SamosaCardDepth,
+                        borderColor = SamosaBorderWarm,
                         cornerRadius = 24.dp,
                         depth = 6.dp,
                         shadowElevation = 12.dp,
@@ -724,15 +730,15 @@ fun TrackOrderScreen(
                                 dropLat = order.deliveryLat,
                                 dropLng = order.deliveryLng,
                                 dropTitle = order.deliveryAddress,
-                                riderLabel = order.riderName.ifBlank { "Take It Rider" },
+                                riderLabel = order.riderName.ifBlank { "Samosa Party Rider" },
                                 progressFraction = animatedProgress,
-                                accentHex = "#E23744",
+                                accentHex = "#C81E2B",
                                 modifier = Modifier.fillMaxSize()
                             )
 
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = Color.White,
+                                color = SamosaCard,
                                 shadowElevation = 4.dp,
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
@@ -741,13 +747,14 @@ fun TrackOrderScreen(
                                 Text(
                                     "🔴 ${order.restaurantName}",
                                     style = MaterialTheme.typography.labelSmall,
+                                    color = SamosaEspresso,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                 )
                             }
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = TakeItGreen,
+                                color = SamosaChutney,
                                 shadowElevation = 4.dp,
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
@@ -768,8 +775,9 @@ fun TrackOrderScreen(
                 // 3D ETA & 4-Step Status Card
                 item {
                     TakeIt3DCard(
-                        containerColor = Color.White,
-                        depthColor = Color(0xFFD5DCE6),
+                        containerColor = SamosaCard,
+                        depthColor = SamosaCardDepth,
+                        borderColor = SamosaBorderWarm,
                         cornerRadius = 24.dp,
                         depth = 5.dp
                     ) {
@@ -782,9 +790,9 @@ fun TrackOrderScreen(
                                 Column {
                                     Text(
                                         when (order.status) {
-                                            "PLACED" -> "Order received by Take It"
-                                            "CONFIRMED" -> "Restaurant confirmed your order"
-                                            "PREPARING" -> "Chef is preparing your fresh meal"
+                                            "PLACED" -> "Order received by Samosa Party"
+                                            "CONFIRMED" -> "Kitchen confirmed your order"
+                                            "PREPARING" -> "Chef is frying & packing fresh samosas"
                                             "OUT_FOR_DELIVERY" -> "Your order is on the way!"
                                             "CANCELLED" -> "Order Cancelled"
                                             "REFUNDED" -> "Order Refunded to Wallet"
@@ -792,25 +800,25 @@ fun TrackOrderScreen(
                                         },
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = TakeItInk
+                                        color = SamosaEspresso
                                     )
                                     if (order.status !in listOf("CANCELLED", "REFUNDED", "DELIVERED")) {
                                         Text(
                                             "Arriving in ${order.etaMinutes} min",
                                             style = MaterialTheme.typography.headlineSmall,
-                                            color = TakeItGreen,
+                                            color = SamosaChutney,
                                             fontWeight = FontWeight.ExtraBold
                                         )
                                     }
                                 }
                                 TakeIt3DIconOrb(
                                     icon = Icons.Rounded.DeliveryDining,
-                                    containerColor = TakeItRed,
+                                    containerColor = SamosaCrimson,
                                     size = 50.dp
                                 )
                             }
 
-                            Surface(shape = RoundedCornerShape(16.dp), color = TakeItBg, border = BorderStroke(1.dp, TakeItBorder)) {
+                            Surface(shape = RoundedCornerShape(16.dp), color = SamosaCream, border = BorderStroke(1.dp, SamosaBorderWarm)) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -822,18 +830,18 @@ fun TrackOrderScreen(
                                         Text(
                                             "Rider: ${order.riderName.ifBlank { "Assigning Rider..." }}",
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = TakeItInk
+                                            color = SamosaEspresso
                                         )
                                         Text(
-                                            listOf(order.riderVehicle, order.riderPhone).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "Live assignment from Take It Admin" },
+                                            listOf(order.riderVehicle, order.riderPhone).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "Live assignment from Samosa Party Ops" },
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = TakeItMuted
+                                            color = SamosaCocoa
                                         )
                                     }
                                     if (order.riderPhone.isNotBlank()) {
                                         TakeIt3DIconOrb(
                                             icon = Icons.Rounded.Call,
-                                            containerColor = TakeItGreen,
+                                            containerColor = SamosaChutney,
                                             size = 42.dp,
                                             contentDescription = "Call Rider",
                                             onClick = {
@@ -859,16 +867,16 @@ fun TrackOrderScreen(
                                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(72.dp)) {
                                         TakeIt3DIconOrb(
                                             icon = Icons.Rounded.Check,
-                                            containerColor = if (done) TakeItGreen else TakeItBorder,
-                                            depthColor = if (done) TakeItGreen.darken3D(0.35f) else Color(0xFFCBD5E1),
-                                            iconTint = if (done) Color.White else TakeItMuted,
+                                            containerColor = if (done) SamosaChutney else SamosaBorderWarm,
+                                            depthColor = if (done) SamosaChutney.darken3D(0.35f) else SamosaCardDepth,
+                                            iconTint = if (done) Color.White else SamosaCocoa,
                                             size = 34.dp
                                         )
                                         Spacer(Modifier.height(4.dp))
                                         Text(
                                             label,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (done) TakeItInk else TakeItMuted,
+                                            color = if (done) SamosaEspresso else SamosaCocoa,
                                             fontWeight = if (done) FontWeight.Bold else FontWeight.Normal,
                                             textAlign = TextAlign.Center
                                         )
@@ -882,24 +890,25 @@ fun TrackOrderScreen(
                 // 3D Order Details Card
                 item {
                     TakeIt3DCard(
-                        containerColor = Color.White,
-                        depthColor = Color(0xFFD5DCE6),
+                        containerColor = SamosaCard,
+                        depthColor = SamosaCardDepth,
+                        borderColor = SamosaBorderWarm,
                         cornerRadius = 20.dp,
                         depth = 4.dp
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Order Details", fontWeight = FontWeight.ExtraBold)
-                            Text(order.itemsSummary, style = MaterialTheme.typography.bodyMedium, color = TakeItInk)
-                            Text("Address: ${order.deliveryAddress}", style = MaterialTheme.typography.labelSmall, color = TakeItMuted)
-                            Text("Total: ₹${order.totalAmount} • ${order.paymentMethod} (${order.paymentStatus})", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = TakeItRed)
+                            Text("Order Details", fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
+                            Text(order.itemsSummary, style = MaterialTheme.typography.bodyMedium, color = SamosaEspresso)
+                            Text("Address: ${order.deliveryAddress}", style = MaterialTheme.typography.labelSmall, color = SamosaCocoa)
+                            Text("Total: ₹${order.totalAmount} • ${order.paymentMethod} (${order.paymentStatus})", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = SamosaCrimson)
                             if (order.status == "PLACED") {
                                 Spacer(Modifier.height(6.dp))
                                 OutlinedButton(
                                     onClick = { onCancelOrder(order.id) },
-                                    border = BorderStroke(1.dp, TakeItRed),
+                                    border = BorderStroke(1.dp, SamosaCrimson),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Cancel Order", color = TakeItRed, fontWeight = FontWeight.Bold)
+                                    Text("Cancel Order", color = SamosaCrimson, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -931,9 +940,9 @@ fun OrderDeliveredCelebrationScreen(
     )
 
     TakeIt3DBackdrop(
-        accentPrimary = TakeItGreen,
-        accentSecondary = TakeItGold,
-        baseColor = Color(0xFFF0FDF4)
+        accentPrimary = SamosaChutney,
+        accentSecondary = SamosaSaffron,
+        baseColor = SamosaCream
     ) {
         Column(
             modifier = Modifier
@@ -950,23 +959,23 @@ fun OrderDeliveredCelebrationScreen(
                 Box(modifier = Modifier.graphicsLayer { translationY = orbFloat }) {
                     TakeIt3DIconOrb(
                         icon = Icons.Rounded.Check,
-                        containerColor = TakeItGreen,
-                        depthColor = TakeItGreen.darken3D(0.4f),
+                        containerColor = SamosaChutney,
+                        depthColor = SamosaChutney.darken3D(0.4f),
                         size = 92.dp
                     )
                 }
-                Text("Order Delivered!", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = TakeItInk)
-                Text("Enjoy your delicious meal from ${order?.restaurantName ?: "Take It"} 🎉", color = TakeItMuted, textAlign = TextAlign.Center)
+                Text("Order Delivered!", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
+                Text("Enjoy your Samosa Party feast from ${order?.restaurantName ?: "Samosa Party"} 🎉", color = SamosaCocoa, textAlign = TextAlign.Center)
 
                 Box(
                     modifier = Modifier
                         .size(146.dp)
                         .shadow(14.dp, CircleShape)
                         .clip(CircleShape)
-                        .border(4.dp, Color.White, CircleShape)
+                        .border(4.dp, SamosaSaffron, CircleShape)
                 ) {
                     Image(
-                        painter = painterResource(resolveFoodDrawable(order?.restaurantName ?: "pizza")),
+                        painter = painterResource(resolveFoodDrawable(order?.restaurantName ?: "samosa")),
                         contentDescription = "Delivered Meal",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -975,8 +984,9 @@ fun OrderDeliveredCelebrationScreen(
 
                 if (!submitted && order != null) {
                     TakeIt3DCard(
-                        containerColor = Color.White,
-                        depthColor = Color(0xFFD5DCE6),
+                        containerColor = SamosaCard,
+                        depthColor = SamosaCardDepth,
+                        borderColor = SamosaBorderWarm,
                         cornerRadius = 22.dp,
                         depth = 5.dp,
                         modifier = Modifier.fillMaxWidth()
@@ -986,14 +996,14 @@ fun OrderDeliveredCelebrationScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text("Rate Your Meal", fontWeight = FontWeight.ExtraBold)
+                            Text("Rate Your Meal", fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 (1..5).forEach { star ->
                                     IconButton(onClick = { rating = star }) {
                                         Icon(
                                             Icons.Rounded.Star,
                                             contentDescription = "$star star",
-                                            tint = if (star <= rating) TakeItGold else TakeItBorder,
+                                            tint = if (star <= rating) SamosaSaffron else SamosaBorderWarm,
                                             modifier = Modifier.size(34.dp)
                                         )
                                     }
@@ -1011,9 +1021,9 @@ fun OrderDeliveredCelebrationScreen(
                                     onSubmitReview(order.id, order.restaurantId, rating, comment)
                                     submitted = true
                                 },
-                                containerColor = TakeItGold,
-                                depthColor = TakeItGold.darken3D(0.35f),
-                                contentColor = TakeItInk,
+                                containerColor = SamosaSaffron,
+                                depthColor = SamosaSaffron.darken3D(0.35f),
+                                contentColor = SamosaEspresso,
                                 cornerRadius = 24.dp,
                                 depth = 4.dp,
                                 height = 48.dp,
@@ -1024,10 +1034,10 @@ fun OrderDeliveredCelebrationScreen(
                         }
                     }
                 } else {
-                    Surface(shape = RoundedCornerShape(50), color = TakeItGreenSoft) {
+                    Surface(shape = RoundedCornerShape(50), color = SamosaChutneySoft) {
                         Text(
                             "Thank you for rating ${order?.rating ?: rating}★!",
-                            color = TakeItGreen,
+                            color = SamosaChutney,
                             fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )
@@ -1037,8 +1047,8 @@ fun OrderDeliveredCelebrationScreen(
 
             TakeIt3DButton(
                 onClick = onGoHome,
-                containerColor = TakeItRed,
-                depthColor = TakeItRedDark.darken3D(0.4f),
+                containerColor = SamosaCrimson,
+                depthColor = SamosaMaroon,
                 contentColor = Color.White,
                 cornerRadius = 24.dp,
                 depth = 5.dp,

@@ -1,10 +1,10 @@
 <resources>
-    <string name="app_name">Take It</string>
-    <string name="tagline">Delicious Food, Delivered Happiness</string>
-    <string name="sub_tagline">Fresh Meals • Live Tracking • Fast Delivery</string>
-    <string name="search_placeholder">Search for restaurants, cuisines, dishes...</string>
+    <string name="app_name">Samosa Party</string>
+    <string name="tagline">Hot Samosas, Chai &amp; Meals Delivered</string>
+    <string name="sub_tagline">Crispy Snacks • Live Tracking • Express Delivery</string>
+    <string name="search_placeholder">Search samosas, chai, combos, restaurants...</string>
     <string name="delivering_to">Delivering to</string>
     <string name="change_location">Change</string>
-    <string name="explore_services">Explore Cuisines</string>
+    <string name="explore_services">Explore Party Cravings</string>
     <string name="switch_your_mode">ADMIN COMMAND CENTER</string>
 </resources>

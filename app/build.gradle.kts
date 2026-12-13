@@ -23,7 +23,28 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
+    val directImgBbKey = (
+      providers.gradleProperty("takeItImgBbKey").orNull
+        ?: System.getenv("IMGBB_API_KEY")
+        ?: rootProject.file(".env").takeIf { it.exists() }?.readLines()
+          ?.firstOrNull { it.trim().startsWith("IMGBB_API_KEY=") }
+          ?.substringAfter("=")
+        ?: project.file(".env").takeIf { it.exists() }?.readLines()
+          ?.firstOrNull { it.trim().startsWith("IMGBB_API_KEY=") }
+          ?.substringAfter("=")
+      )
+      ?.replace("\r", "")
+      ?.replace("\n", "")
+      ?.trim()
+      ?.removePrefix("IMGBB_API_KEY=")
+      ?.trim('"', '\'', ' ')
+      .orEmpty()
     buildConfigField("String", "APP_BUILD_MODE", "\"$appMode\"")
+    buildConfigField(
+      "String",
+      "DIRECT_IMGBB_API_KEY",
+      "\"${directImgBbKey.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+    )
     resValue("string", "takeit_app_variant", appMode)
     manifestPlaceholders["appLabel"] = appLabel
     manifestPlaceholders["appIcon"] = when (normalizedMode) {

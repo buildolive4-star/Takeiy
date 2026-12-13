@@ -545,21 +545,40 @@ jobs:
           IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: |
-          : > .env
-          if [ -n "$IMGBB_API_KEY" ]; then
-            echo "IMGBB_API_KEY=$IMGBB_API_KEY" >> .env
-            echo "Configured IMGBB_API_KEY from GitHub Secrets."
-          else
-            echo "IMGBB_API_KEY=YOUR_IMGBB_API_KEY" >> .env
-            echo "IMGBB_API_KEY secret not set; using placeholder."
-          fi
-          if [ -n "$PEXELS_API_KEY" ]; then
-            echo "PEXELS_API_KEY=$PEXELS_API_KEY" >> .env
-            echo "Configured PEXELS_API_KEY from GitHub Secrets."
-          else
-            echo "PEXELS_API_KEY=YOUR_PEXELS_API_KEY" >> .env
-            echo "PEXELS_API_KEY secret not set; using offline fallback placeholder."
-          fi
+          python3 - <<'PY'
+          import os, urllib.parse
+
+          def clean_secret(name: str, default_val: str) -> str:
+              raw = os.environ.get(name, "")
+              val = raw.replace("\r", "").replace("\n", "").strip()
+              if val.upper().startswith(f"{name}="):
+                  val = val.split("=", 1)[1].strip()
+              val = val.strip("\"' ")
+              if name == "IMGBB_API_KEY" and "key=" in val:
+                  parsed = urllib.parse.parse_qs(urllib.parse.urlparse(val).query).get("key", [])
+                  if parsed and parsed[0].strip():
+                      val = parsed[0].strip()
+              if not val or val.upper().startswith("YOUR_") or val.upper().startswith("MY_"):
+                  print(f"{name} secret not set or placeholder; using {default_val}.")
+                  return default_val
+              print(f"Configured {name} from GitHub Secrets (len={len(val)}).")
+              return val
+
+          imgbb = clean_secret("IMGBB_API_KEY", "YOUR_IMGBB_API_KEY")
+          pexels = clean_secret("PEXELS_API_KEY", "YOUR_PEXELS_API_KEY")
+          for env_path in (".env", "app/.env"):
+              with open(env_path, "w", encoding="utf-8") as f:
+                  f.write(f"IMGBB_API_KEY={imgbb}\n")
+                  f.write(f"PEXELS_API_KEY={pexels}\n")
+          github_env = os.environ.get("GITHUB_ENV")
+          if github_env:
+              with open(github_env, "a", encoding="utf-8") as gf:
+                  if imgbb != "YOUR_IMGBB_API_KEY":
+                      gf.write(f"IMGBB_API_KEY={imgbb}\n")
+                      gf.write(f"IMGBB_API_KEY_CLEAN={imgbb}\n")
+                  if pexels != "YOUR_PEXELS_API_KEY":
+                      gf.write(f"PEXELS_API_KEY={pexels}\n")
+          PY
 
       - name: "Build All 5 Standalone APKs (Food, Ride, Transport, Admin, Delivery)"
         run: |
@@ -568,6 +587,10 @@ jobs:
           if [ -n "$CLIENT_APP_ID" ]; then
             CUST_APP_ID_ARG="-PtakeItAppId=$CLIENT_APP_ID"
           fi
+          IMGBB_GRADLE_ARG=""
+          if [ -n "$IMGBB_API_KEY_CLEAN" ]; then
+            IMGBB_GRADLE_ARG="-PtakeItImgBbKey=$IMGBB_API_KEY_CLEAN"
+          fi
           RIDE_PKG="${RIDE_APP_ID:-com.aistudio.zipora.kxrqmt.ride}"
           TRANSPORT_PKG="${TRANSPORT_APP_ID:-com.aistudio.zipora.kxrqmt.transport}"
           ADMIN_PKG="${ADMIN_APP_ID:-com.aistudio.zipora.kxrqmt.admin}"
@@ -575,31 +598,41 @@ jobs:
 
           echo "=== [1/5] Building TakeIt-Customer.apk (Samosa Party: ${CLIENT_APP_ID:-default}) ==="
           [ -f /tmp/google-services-customer.json ] && cp /tmp/google-services-customer.json app/google-services.json
-          gradle :app:assembleDebug $CUST_APP_ID_ARG -PtakeItAppMode=CUSTOMER -PtakeItAppLabel="Samosa Party" --no-daemon --no-build-cache --no-configuration-cache --stacktrace
+          gradle :app:assembleDebug $CUST_APP_ID_ARG $IMGBB_GRADLE_ARG -PtakeItAppMode=CUSTOMER -PtakeItAppLabel="Samosa Party" --no-daemon --no-build-cache --no-configuration-cache --stacktrace
+          if grep -q 'IMGBB_API_KEY = "YOUR_IMGBB_API_KEY"' app/build/generated/source/buildConfig/debug/com/example/BuildConfig.java 2>/dev/null && grep -q 'DIRECT_IMGBB_API_KEY = ""' app/build/generated/source/buildConfig/debug/com/example/BuildConfig.java 2>/dev/null; then
+            echo "Notice: Both IMGBB_API_KEY and DIRECT_IMGBB_API_KEY are empty/placeholder (check GitHub Secret IMGBB_API_KEY)."
+          else
+            echo "Verified: ImgBB API key injected into Customer APK BuildConfig!"
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk release-apk/TakeIt-Customer.apk
 
           echo "=== [2/5] Building TakeIt-Ride.apk (Rapido Ride: $RIDE_PKG) ==="
           rm -rf app/build
           [ -f /tmp/google-services-ride.json ] && cp /tmp/google-services-ride.json app/google-services.json
-          gradle :app:assembleDebug -PtakeItAppId=$RIDE_PKG -PtakeItAppMode=RIDE -PtakeItAppLabel="Take It Ride" --no-daemon --no-build-cache --no-configuration-cache --stacktrace
+          gradle :app:assembleDebug $IMGBB_GRADLE_ARG -PtakeItAppId=$RIDE_PKG -PtakeItAppMode=RIDE -PtakeItAppLabel="Take It Ride" --no-daemon --no-build-cache --no-configuration-cache --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk release-apk/TakeIt-Ride.apk
 
           echo "=== [3/5] Building TakeIt-Transport.apk (Parcel & Truck Transport: $TRANSPORT_PKG) ==="
           rm -rf app/build
           [ -f /tmp/google-services-transport.json ] && cp /tmp/google-services-transport.json app/google-services.json
-          gradle :app:assembleDebug -PtakeItAppId=$TRANSPORT_PKG -PtakeItAppMode=TRANSPORT -PtakeItAppLabel="Take It Transport" --no-daemon --no-build-cache --no-configuration-cache --stacktrace
+          gradle :app:assembleDebug $IMGBB_GRADLE_ARG -PtakeItAppId=$TRANSPORT_PKG -PtakeItAppMode=TRANSPORT -PtakeItAppLabel="Take It Transport" --no-daemon --no-build-cache --no-configuration-cache --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk release-apk/TakeIt-Transport.apk
 
           echo "=== [4/5] Building TakeIt-Admin.apk (Executive Command Center: $ADMIN_PKG) ==="
           rm -rf app/build
           [ -f /tmp/google-services-admin.json ] && cp /tmp/google-services-admin.json app/google-services.json
-          gradle :app:assembleDebug -PtakeItAppId=$ADMIN_PKG -PtakeItAppMode=ADMIN -PtakeItAppLabel="Take It Admin" --no-daemon --no-build-cache --no-configuration-cache --stacktrace
+          gradle :app:assembleDebug $IMGBB_GRADLE_ARG -PtakeItAppId=$ADMIN_PKG -PtakeItAppMode=ADMIN -PtakeItAppLabel="Take It Admin" --no-daemon --no-build-cache --no-configuration-cache --stacktrace
+          if grep -q 'IMGBB_API_KEY = "YOUR_IMGBB_API_KEY"' app/build/generated/source/buildConfig/debug/com/example/BuildConfig.java 2>/dev/null && grep -q 'DIRECT_IMGBB_API_KEY = ""' app/build/generated/source/buildConfig/debug/com/example/BuildConfig.java 2>/dev/null; then
+            echo "Notice: Admin BuildConfig has placeholder IMGBB_API_KEY!"
+          else
+            echo "Verified: ImgBB API key injected into Admin APK BuildConfig!"
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk release-apk/TakeIt-Admin.apk
 
           echo "=== [5/5] Building TakeIt-Delivery.apk (3D Captain Partner App: $DELIVERY_PKG) ==="
           rm -rf app/build
           [ -f /tmp/google-services-delivery.json ] && cp /tmp/google-services-delivery.json app/google-services.json
-          gradle :app:assembleDebug -PtakeItAppId=$DELIVERY_PKG -PtakeItAppMode=DELIVERY -PtakeItAppLabel="Take It Captain" --no-daemon --no-build-cache --no-configuration-cache --stacktrace
+          gradle :app:assembleDebug $IMGBB_GRADLE_ARG -PtakeItAppId=$DELIVERY_PKG -PtakeItAppMode=DELIVERY -PtakeItAppLabel="Take It Captain" --no-daemon --no-build-cache --no-configuration-cache --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk release-apk/TakeIt-Delivery.apk
 
           ls -lh release-apk/

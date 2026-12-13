@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.network.ImgBbUploadService
 import com.example.takeit.model.*
 import com.example.takeit.theme.*
 import com.example.takeit.ui.components.TakeIt3DButton
@@ -359,7 +360,7 @@ fun AdminCatalogTab(
             initial = editingRestaurant,
             categories = uiState.categories,
             isUploading = uiState.isUploadingPhoto,
-            onUploadImage = { uri, onUrl -> viewModel.uploadImageToImgBb(uri, "takeit_rest", onUrl) },
+            onUploadImage = { uri, onErr, onUrl -> viewModel.uploadImageToImgBb(uri, "takeit_rest", onError = onErr, onUploaded = onUrl) },
             onDismiss = { showRestaurantDialog = false },
             onSave = {
                 viewModel.saveRestaurant(it)
@@ -374,7 +375,7 @@ fun AdminCatalogTab(
             restaurants = uiState.restaurants,
             categories = uiState.categories,
             isUploading = uiState.isUploadingPhoto,
-            onUploadImage = { uri, onUrl -> viewModel.uploadImageToImgBb(uri, "takeit_dish", onUrl) },
+            onUploadImage = { uri, onErr, onUrl -> viewModel.uploadImageToImgBb(uri, "takeit_dish", onError = onErr, onUploaded = onUrl) },
             onDismiss = { showDishDialog = false },
             onSave = {
                 viewModel.saveMenuItem(it)
@@ -387,7 +388,7 @@ fun AdminCatalogTab(
         FoodCategoryEditorDialog(
             initial = editingCategory,
             isUploading = uiState.isUploadingPhoto,
-            onUploadImage = { uri, onUrl -> viewModel.uploadImageToImgBb(uri, "takeit_cat", onUrl) },
+            onUploadImage = { uri, onErr, onUrl -> viewModel.uploadImageToImgBb(uri, "takeit_cat", onError = onErr, onUploaded = onUrl) },
             onDismiss = { showCategoryDialog = false },
             onSave = {
                 viewModel.saveCategory(it)
@@ -398,10 +399,63 @@ fun AdminCatalogTab(
 }
 
 @Composable
+internal fun ImgBbUploadFeedbackBanner(
+    isUploading: Boolean,
+    errorMessage: String?,
+    uploadedUrl: String
+) {
+    val keyConfigured = remember { ImgBbUploadService.isConfigured() }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (isUploading) {
+            LinearProgressIndicator(
+                color = AdminGold,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
+            )
+            Text(
+                "Compressing & uploading image to ImgBB...",
+                style = MaterialTheme.typography.labelSmall,
+                color = AdminGold,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        if (!errorMessage.isNullOrBlank()) {
+            Surface(
+                color = AdminCrimson.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, AdminCrimson.copy(alpha = 0.6f)),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "Upload Error: $errorMessage",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AdminCrimson,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                )
+            }
+        } else if (uploadedUrl.trim().startsWith("https://", ignoreCase = true) && !isUploading) {
+            Text(
+                "✓ Image ready on cloud",
+                style = MaterialTheme.typography.labelSmall,
+                color = AdminEmerald,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        if (!keyConfigured) {
+            Text(
+                "Warning: IMGBB_API_KEY not found in this APK build. Rebuild APK after setting GitHub Secret IMGBB_API_KEY, or paste an https:// URL below.",
+                style = MaterialTheme.typography.labelSmall,
+                color = AdminGold
+            )
+        }
+    }
+}
+
+@Composable
 private fun FoodCategoryEditorDialog(
     initial: FoodCategory?,
     isUploading: Boolean,
-    onUploadImage: (android.net.Uri, (String) -> Unit) -> Unit,
+    onUploadImage: (android.net.Uri, (String) -> Unit, (String) -> Unit) -> Unit,
     onDismiss: () -> Unit,
     onSave: (FoodCategory) -> Unit
 ) {
@@ -409,10 +463,15 @@ private fun FoodCategoryEditorDialog(
     var emoji by remember { mutableStateOf(initial?.emoji ?: "🍕") }
     var sortOrder by remember { mutableStateOf((initial?.sortOrder ?: 1).toString()) }
     var imageUrl by remember { mutableStateOf(initial?.imageUrl.orEmpty()) }
+    var uploadError by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
-            onUploadImage(uri) { uploadedUrl -> imageUrl = uploadedUrl }
+            uploadError = null
+            onUploadImage(uri, { err -> uploadError = err }) { uploadedUrl ->
+                uploadError = null
+                imageUrl = uploadedUrl
+            }
         }
     }
 
@@ -440,6 +499,8 @@ private fun FoodCategoryEditorDialog(
                         Text(if (isUploading) "Uploading..." else "Pick Category Photo")
                     }
                 }
+                ImgBbUploadFeedbackBanner(isUploading = isUploading, errorMessage = uploadError, uploadedUrl = imageUrl)
+                OutlinedTextField(value = imageUrl, onValueChange = { imageUrl = it }, label = { Text("Photo URL (auto-filled)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Category Name (e.g. Momos)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = emoji, onValueChange = { emoji = it }, label = { Text("Emoji") }, singleLine = true, modifier = Modifier.weight(1f))
@@ -474,7 +535,7 @@ private fun RestaurantEditorDialog(
     initial: Restaurant?,
     categories: List<FoodCategory>,
     isUploading: Boolean,
-    onUploadImage: (android.net.Uri, (String) -> Unit) -> Unit,
+    onUploadImage: (android.net.Uri, (String) -> Unit, (String) -> Unit) -> Unit,
     onDismiss: () -> Unit,
     onSave: (Restaurant) -> Unit
 ) {
@@ -496,15 +557,28 @@ private fun RestaurantEditorDialog(
     var longitudeText by remember { mutableStateOf((initial?.longitude ?: 77.5040).toString()) }
     var imageUrl by remember { mutableStateOf(initial?.imageUrl.orEmpty()) }
     var offerImageUrl by remember { mutableStateOf(initial?.offerImageUrl.orEmpty()) }
+    var uploadError by remember { mutableStateOf<String?>(null) }
     var pureVeg by remember { mutableStateOf(initial?.pureVegFlag ?: false) }
     var freeDelivery by remember { mutableStateOf(initial?.freeDeliveryFlag ?: true) }
     var featured by remember { mutableStateOf(initial?.featuredFlag ?: true) }
 
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) onUploadImage(uri) { url -> imageUrl = url }
+        if (uri != null) {
+            uploadError = null
+            onUploadImage(uri, { err -> uploadError = err }) { url ->
+                uploadError = null
+                imageUrl = url
+            }
+        }
     }
     val offerPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) onUploadImage(uri) { url -> offerImageUrl = url }
+        if (uri != null) {
+            uploadError = null
+            onUploadImage(uri, { err -> uploadError = err }) { url ->
+                uploadError = null
+                offerImageUrl = url
+            }
+        }
     }
 
     AlertDialog(
@@ -534,6 +608,8 @@ private fun RestaurantEditorDialog(
                         Text(if (isUploading) "Uploading..." else "Cover Photo (ImgBB)")
                     }
                 }
+                ImgBbUploadFeedbackBanner(isUploading = isUploading, errorMessage = uploadError, uploadedUrl = imageUrl.ifBlank { offerImageUrl })
+                OutlinedTextField(value = imageUrl, onValueChange = { imageUrl = it }, label = { Text("Cover Photo URL (auto-filled)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Text("16:9 Offer Deal Poster (Customer Offers Tab)", style = MaterialTheme.typography.labelSmall, color = AdminGold, fontWeight = FontWeight.Bold)
                 if (offerImageUrl.isNotBlank()) {
                     FoodPhoto(
@@ -555,6 +631,7 @@ private fun RestaurantEditorDialog(
                     Spacer(Modifier.width(6.dp))
                     Text(if (offerImageUrl.isBlank()) "Upload 16:9 Offer Poster" else "Change 16:9 Offer Poster")
                 }
+                OutlinedTextField(value = offerImageUrl, onValueChange = { offerImageUrl = it }, label = { Text("16:9 Offer Poster URL (auto-filled)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Restaurant Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
@@ -646,7 +723,7 @@ private fun MenuDishEditorDialog(
     restaurants: List<Restaurant>,
     categories: List<FoodCategory>,
     isUploading: Boolean,
-    onUploadImage: (android.net.Uri, (String) -> Unit) -> Unit,
+    onUploadImage: (android.net.Uri, (String) -> Unit, (String) -> Unit) -> Unit,
     onDismiss: () -> Unit,
     onSave: (MenuItem) -> Unit
 ) {
@@ -664,12 +741,17 @@ private fun MenuDishEditorDialog(
     var price by remember { mutableStateOf((initial?.price ?: 149).toString()) }
     var originalPrice by remember { mutableStateOf((initial?.originalPrice ?: 199).toString()) }
     var imageUrl by remember { mutableStateOf(initial?.imageUrl.orEmpty()) }
+    var uploadError by remember { mutableStateOf<String?>(null) }
     var isVeg by remember { mutableStateOf(initial?.vegFlag ?: true) }
     var isBestseller by remember { mutableStateOf(initial?.bestsellerFlag ?: true) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
-            onUploadImage(uri) { uploadedUrl -> imageUrl = uploadedUrl }
+            uploadError = null
+            onUploadImage(uri, { err -> uploadError = err }) { uploadedUrl ->
+                uploadError = null
+                imageUrl = uploadedUrl
+            }
         }
     }
 
@@ -720,6 +802,8 @@ private fun MenuDishEditorDialog(
                         Text(if (isUploading) "Uploading..." else "Upload Dish Photo")
                     }
                 }
+                ImgBbUploadFeedbackBanner(isUploading = isUploading, errorMessage = uploadError, uploadedUrl = imageUrl)
+                OutlinedTextField(value = imageUrl, onValueChange = { imageUrl = it }, label = { Text("Dish Photo URL (auto-filled)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Dish Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description") }, modifier = Modifier.fillMaxWidth())
 
@@ -2058,7 +2142,7 @@ fun AdminSettingsTab(
         HeroBannerEditorDialog(
             restaurants = uiState.restaurants,
             isUploading = uiState.isUploadingPhoto,
-            onUploadImage = { uri, onUrl -> viewModel.uploadImageToImgBb(uri, "takeit_hero", onUrl) },
+            onUploadImage = { uri, onErr, onUrl -> viewModel.uploadImageToImgBb(uri, "takeit_hero", onError = onErr, onUploaded = onUrl) },
             onDismiss = { showBannerDialog = false },
             onSave = {
                 viewModel.saveHeroBanner(it)
@@ -2072,7 +2156,7 @@ fun AdminSettingsTab(
 private fun HeroBannerEditorDialog(
     restaurants: List<Restaurant>,
     isUploading: Boolean,
-    onUploadImage: (android.net.Uri, (String) -> Unit) -> Unit,
+    onUploadImage: (android.net.Uri, (String) -> Unit, (String) -> Unit) -> Unit,
     onDismiss: () -> Unit,
     onSave: (HeroBannerSlide) -> Unit
 ) {
@@ -2080,11 +2164,18 @@ private fun HeroBannerEditorDialog(
     var subtitle by remember { mutableStateOf("") }
     var promoCode by remember { mutableStateOf("") }
     var imageUrl by remember { mutableStateOf("") }
+    var uploadError by remember { mutableStateOf<String?>(null) }
     var selectedRest by remember { mutableStateOf<Restaurant?>(null) }
     var restExpanded by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) onUploadImage(uri) { url -> imageUrl = url }
+        if (uri != null) {
+            uploadError = null
+            onUploadImage(uri, { err -> uploadError = err }) { url ->
+                uploadError = null
+                imageUrl = url
+            }
+        }
     }
 
     AlertDialog(
@@ -2093,7 +2184,7 @@ private fun HeroBannerEditorDialog(
         titleContentColor = AdminInk,
         title = { Text("Add 3s Home Carousel Slide", fontWeight = FontWeight.ExtraBold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (imageUrl.isNotBlank()) {
                     FoodPhoto(
                         imageUrl = imageUrl,
@@ -2112,6 +2203,8 @@ private fun HeroBannerEditorDialog(
                 ) {
                     Text(if (isUploading) "Uploading to Cloud..." else "Upload Banner Image (ImgBB)")
                 }
+                ImgBbUploadFeedbackBanner(isUploading = isUploading, errorMessage = uploadError, uploadedUrl = imageUrl)
+                OutlinedTextField(value = imageUrl, onValueChange = { imageUrl = it }, label = { Text("Banner Image URL (auto-filled)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Banner Headline *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = subtitle, onValueChange = { subtitle = it }, label = { Text("Subtitle") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = promoCode, onValueChange = { promoCode = it.uppercase() }, label = { Text("Promo Code (Optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())

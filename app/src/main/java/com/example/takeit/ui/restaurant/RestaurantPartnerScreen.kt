@@ -282,7 +282,7 @@ fun RestaurantPartnerRoot(
                     restaurant = myRest,
                     dishes = myDishes,
                     isUploading = uiState.isUploadingPhoto,
-                    onUploadImage = { uri, prefix, onUrl -> viewModel.uploadImageToImgBb(uri, prefix, onUrl) },
+                    onUploadImage = { uri, prefix, onErr, onUrl -> viewModel.uploadImageToImgBb(uri, prefix, onError = onErr, onUploaded = onUrl) },
                     onSaveRestaurant = viewModel::saveRestaurant,
                     onToggleOpen = { viewModel.toggleRestaurantOpen(myRest.id, it) },
                     onAddDish = {
@@ -337,7 +337,7 @@ fun RestaurantPartnerRoot(
             restaurant = myRest,
             categories = uiState.categories,
             isUploading = uiState.isUploadingPhoto,
-            onUploadImage = { uri, onUrl -> viewModel.uploadImageToImgBb(uri, "takeit_dish", onUrl) },
+            onUploadImage = { uri, onErr, onUrl -> viewModel.uploadImageToImgBb(uri, "takeit_dish", onError = onErr, onUploaded = onUrl) },
             onDismiss = { showDishDialog = false },
             onSave = {
                 viewModel.saveMenuItem(it)
@@ -352,7 +352,7 @@ private fun PartnerMenuAndOfferTab(
     restaurant: Restaurant,
     dishes: List<MenuItem>,
     isUploading: Boolean,
-    onUploadImage: (android.net.Uri, String, (String) -> Unit) -> Unit,
+    onUploadImage: (android.net.Uri, String, (String) -> Unit, (String) -> Unit) -> Unit,
     onSaveRestaurant: (Restaurant) -> Unit,
     onToggleOpen: (Boolean) -> Unit,
     onAddDish: () -> Unit,
@@ -360,16 +360,29 @@ private fun PartnerMenuAndOfferTab(
     onToggleDish: (String, Boolean) -> Unit,
     onDeleteDish: (String) -> Unit
 ) {
-    var coverUrl by remember(restaurant.imageUrl) { mutableStateOf(restaurant.imageUrl) }
-    var offerImageUrl by remember(restaurant.offerImageUrl) { mutableStateOf(restaurant.offerImageUrl) }
-    var offerTag by remember(restaurant.offerTag) { mutableStateOf(restaurant.offerTag) }
-    var offerCode by remember(restaurant.offerCode) { mutableStateOf(restaurant.offerCode) }
+    var coverUrl by remember(restaurant.id) { mutableStateOf(restaurant.imageUrl) }
+    var offerImageUrl by remember(restaurant.id) { mutableStateOf(restaurant.offerImageUrl) }
+    var offerTag by remember(restaurant.id) { mutableStateOf(restaurant.offerTag) }
+    var offerCode by remember(restaurant.id) { mutableStateOf(restaurant.offerCode) }
+    var uploadError by remember { mutableStateOf<String?>(null) }
 
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) onUploadImage(uri, "takeit_rest") { url -> coverUrl = url }
+        if (uri != null) {
+            uploadError = null
+            onUploadImage(uri, "takeit_rest", { err -> uploadError = err }) { url ->
+                uploadError = null
+                coverUrl = url
+            }
+        }
     }
     val offerPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) onUploadImage(uri, "takeit_offer169") { url -> offerImageUrl = url }
+        if (uri != null) {
+            uploadError = null
+            onUploadImage(uri, "takeit_offer169", { err -> uploadError = err }) { url ->
+                uploadError = null
+                offerImageUrl = url
+            }
+        }
     }
 
     LazyColumn(
@@ -413,6 +426,11 @@ private fun PartnerMenuAndOfferTab(
                         enabled = !isUploading,
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(if (offerImageUrl.isBlank()) "Upload 16:9 Offer Poster" else "Change 16:9 Offer Poster") }
+                    com.example.takeit.ui.admin.ImgBbUploadFeedbackBanner(
+                        isUploading = isUploading,
+                        errorMessage = uploadError,
+                        uploadedUrl = coverUrl.ifBlank { offerImageUrl }
+                    )
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(value = offerTag, onValueChange = { offerTag = it }, label = { Text("Offer Headline") }, singleLine = true, modifier = Modifier.weight(1f))
@@ -491,7 +509,7 @@ private fun PartnerDishDialog(
     restaurant: Restaurant,
     categories: List<FoodCategory>,
     isUploading: Boolean,
-    onUploadImage: (android.net.Uri, (String) -> Unit) -> Unit,
+    onUploadImage: (android.net.Uri, (String) -> Unit, (String) -> Unit) -> Unit,
     onDismiss: () -> Unit,
     onSave: (MenuItem) -> Unit
 ) {
@@ -505,11 +523,18 @@ private fun PartnerDishDialog(
     var price by remember { mutableStateOf((initial?.price ?: 149).toString()) }
     var originalPrice by remember { mutableStateOf((initial?.originalPrice ?: 199).toString()) }
     var imageUrl by remember { mutableStateOf(initial?.imageUrl.orEmpty()) }
+    var uploadError by remember { mutableStateOf<String?>(null) }
     var isVeg by remember { mutableStateOf(initial?.vegFlag ?: true) }
     var isBestseller by remember { mutableStateOf(initial?.bestsellerFlag ?: true) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) onUploadImage(uri) { url -> imageUrl = url }
+        if (uri != null) {
+            uploadError = null
+            onUploadImage(uri, { err -> uploadError = err }) { url ->
+                uploadError = null
+                imageUrl = url
+            }
+        }
     }
 
     AlertDialog(
@@ -525,6 +550,8 @@ private fun PartnerDishDialog(
                         Text(if (isUploading) "Uploading..." else "Upload Dish Photo")
                     }
                 }
+                com.example.takeit.ui.admin.ImgBbUploadFeedbackBanner(isUploading = isUploading, errorMessage = uploadError, uploadedUrl = imageUrl)
+                OutlinedTextField(value = imageUrl, onValueChange = { imageUrl = it }, label = { Text("Dish Photo URL (auto-filled)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Dish Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description") }, modifier = Modifier.fillMaxWidth())
                 Box {

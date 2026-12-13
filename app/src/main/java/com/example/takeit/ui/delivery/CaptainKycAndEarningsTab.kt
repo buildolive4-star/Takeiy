@@ -480,17 +480,26 @@ internal fun CaptainKycFormCard(
     var aadhaarLast4 by remember(existing) { mutableStateOf(existing?.aadhaarLast4.orEmpty()) }
     var bankAccount by remember(existing) { mutableStateOf(existing?.bankAccount.orEmpty()) }
     var ifscCode by remember(existing) { mutableStateOf(existing?.ifscCode.orEmpty()) }
-    var licensePhotoUrl by remember(existing) { mutableStateOf(existing?.licensePhotoUrl.orEmpty()) }
-    var vehiclePhotoUrl by remember(existing) { mutableStateOf(existing?.vehiclePhotoUrl.orEmpty()) }
+    var licensePhotoUrl by remember(existing?.id) { mutableStateOf(existing?.licensePhotoUrl.orEmpty()) }
+    var vehiclePhotoUrl by remember(existing?.id) { mutableStateOf(existing?.vehiclePhotoUrl.orEmpty()) }
+    var kycUploadError by remember { mutableStateOf<String?>(null) }
 
     val licensePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
-            viewModel.uploadImageToImgBb(uri, "captain_dl") { url -> licensePhotoUrl = url }
+            kycUploadError = null
+            viewModel.uploadImageToImgBb(uri, "captain_dl", onError = { kycUploadError = it }) { url ->
+                kycUploadError = null
+                licensePhotoUrl = url
+            }
         }
     }
     val vehiclePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
-            viewModel.uploadImageToImgBb(uri, "captain_vehicle") { url -> vehiclePhotoUrl = url }
+            kycUploadError = null
+            viewModel.uploadImageToImgBb(uri, "captain_vehicle", onError = { kycUploadError = it }) { url ->
+                kycUploadError = null
+                vehiclePhotoUrl = url
+            }
         }
     }
 
@@ -666,6 +675,14 @@ internal fun CaptainKycFormCard(
 
             if (uiState.isUploadingPhoto) {
                 LinearProgressIndicator(color = DeliveryEmerald, modifier = Modifier.fillMaxWidth())
+            }
+            if (!kycUploadError.isNullOrBlank()) {
+                Text(
+                    "Photo Upload Error: $kycUploadError",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFFFF6B6B),
+                    fontWeight = FontWeight.Bold
+                )
             }
 
             TakeIt3DButton(

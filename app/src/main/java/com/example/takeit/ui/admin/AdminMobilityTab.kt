@@ -572,7 +572,7 @@ fun AdminMobilityTab(
         MobilityVehicleEditorDialog(
             initial = editingVehicle,
             isUploading = uiState.isUploadingPhoto,
-            onUploadImage = { uri, onUrl -> viewModel.uploadImageToImgBb(uri, "takeit_veh", onUrl) },
+            onUploadImage = { uri, onErr, onUrl -> viewModel.uploadImageToImgBb(uri, "takeit_veh", onError = onErr, onUploaded = onUrl) },
             onDismiss = { showVehicleDialog = false },
             onSave = {
                 viewModel.saveMobilityVehicle(it)
@@ -594,7 +594,7 @@ private fun AnalyticsLegendDot(label: String, color: Color) {
 private fun MobilityVehicleEditorDialog(
     initial: MobilityVehicleCategory?,
     isUploading: Boolean,
-    onUploadImage: (android.net.Uri, (String) -> Unit) -> Unit,
+    onUploadImage: (android.net.Uri, (String) -> Unit, (String) -> Unit) -> Unit,
     onDismiss: () -> Unit,
     onSave: (MobilityVehicleCategory) -> Unit
 ) {
@@ -610,9 +610,16 @@ private fun MobilityVehicleEditorDialog(
     var minFare by remember { mutableStateOf((initial?.minFare ?: 35).toString()) }
     var commission by remember { mutableStateOf((initial?.commissionPercent ?: 15).toString()) }
     var imageUrl by remember { mutableStateOf(initial?.imageUrl.orEmpty()) }
+    var uploadError by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) onUploadImage(uri) { url -> imageUrl = url }
+        if (uri != null) {
+            uploadError = null
+            onUploadImage(uri, { err -> uploadError = err }) { url ->
+                uploadError = null
+                imageUrl = url
+            }
+        }
     }
 
     AlertDialog(
@@ -661,6 +668,7 @@ private fun MobilityVehicleEditorDialog(
                 ) {
                     Text(if (isUploading) "Uploading Photo..." else "Pick Vehicle Image (ImgBB)")
                 }
+                ImgBbUploadFeedbackBanner(isUploading = isUploading, errorMessage = uploadError, uploadedUrl = imageUrl)
             }
         },
         confirmButton = {

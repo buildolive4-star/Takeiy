@@ -73,6 +73,7 @@ data class TakeItUiState(
     val appliedCoupon: PromoCoupon? = null,
     val searchQuery: String = "",
     val isUploadingPhoto: Boolean = false,
+    val lastPhotoUploadError: String? = null,
     val snackbarMessage: String? = null,
     // Mobility Fleet, Captain KYC, Withdrawals & Safety Contacts
     val mobilityVehicles: List<MobilityVehicleCategory> = emptyList(),
@@ -988,16 +989,29 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess()
     }
 
-    fun uploadImageToImgBb(uri: Uri, prefix: String, onUploaded: (String) -> Unit) {
+    fun clearPhotoUploadError() {
+        _uiState.update { it.copy(lastPhotoUploadError = null) }
+    }
+
+    fun uploadImageToImgBb(
+        uri: Uri,
+        prefix: String,
+        onError: (String) -> Unit = {},
+        onUploaded: (String) -> Unit
+    ) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isUploadingPhoto = true) }
+            _uiState.update { it.copy(isUploadingPhoto = true, lastPhotoUploadError = null) }
             val result = ImgBbUploadService.uploadImageUri(getApplication(), uri, prefix)
             _uiState.update { it.copy(isUploadingPhoto = false) }
             result.onSuccess { url ->
+                _uiState.update { it.copy(lastPhotoUploadError = null) }
                 showMessage("Photo uploaded to Cloud!")
                 onUploaded(url)
             }.onFailure { err ->
-                showMessage(err.localizedMessage ?: "Photo upload failed")
+                val msg = err.localizedMessage?.takeIf { it.isNotBlank() } ?: "Photo upload failed"
+                _uiState.update { it.copy(lastPhotoUploadError = msg) }
+                showMessage(msg)
+                onError(msg)
             }
         }
     }

@@ -100,25 +100,31 @@ jobs:
 
       - name: Connect Client Firebase (google-services.json + Auto SHA Sync + Firestore DB)
         env:
-          GOOGLE_SERVICES_SECRET: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICES_SECRET_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICES_SECRET_RAW: ${{ secrets.GOOGLE_SERVICES_JSON }}
           FIREBASE_SA_SECRET: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_SA_SECRET_B64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
           FIRESTORE_DB_ID: ${{ secrets.FIRESTORE_DATABASE_ID }}
         run: |
           python3 - <<'PY'
-          import base64, json, os, subprocess, sys, time, urllib.request, urllib.parse, urllib.error
+          import base64, json, os, re, subprocess, sys, time, urllib.request, urllib.parse, urllib.error
 
-          raw = os.environ.get("GOOGLE_SERVICES_SECRET", "").strip()
-          if not raw:
-              print("GOOGLE_SERVICES_JSON_BASE64 not set; keeping repository google-services.json.")
-              sys.exit(0)
-
-          if raw.startswith("{"):
-              decoded_text = raw
+          raw = (os.environ.get("GOOGLE_SERVICES_SECRET_B64", "").strip()
+                 or os.environ.get("GOOGLE_SERVICES_SECRET_RAW", "").strip())
+          using_custom_client_firebase = bool(raw)
+          if using_custom_client_firebase:
+              print("Detected custom Firebase config from GitHub Secrets (GOOGLE_SERVICES_JSON / GOOGLE_SERVICES_JSON_BASE64).")
+              if raw.startswith("{"):
+                  decoded_text = raw
+              else:
+                  cleaned = "".join(raw.split())
+                  decoded_text = base64.b64decode(cleaned).decode("utf-8")
+              data = json.loads(decoded_text)
           else:
-              cleaned = "".join(raw.split())
-              decoded_text = base64.b64decode(cleaned).decode("utf-8")
+              print("No GOOGLE_SERVICES_JSON secret set; using repository app/google-services.json for ALL 5 APKs.")
+              with open("app/google-services.json", "r", encoding="utf-8") as f:
+                  data = json.load(f)
 
-          data = json.loads(decoded_text)
           project_id = data.get("project_info", {}).get("project_id", "")
           clients = data.get("client", [])
 
@@ -160,8 +166,9 @@ jobs:
           print(f"SHA-1 Match Check -> APK={apk_sha1_hex}, Registered={sorted(registered_sha1s)}, MATCH={sha1_matches}")
 
           # Auto-register ACTUAL APK SHA-1 & SHA-256 into Client Firebase via Firebase Management REST API
-          sa_raw = os.environ.get("FIREBASE_SA_SECRET", "").strip()
-          if sa_raw and project_id and selected_app_id and apk_sha1_hex:
+          sa_raw = (os.environ.get("FIREBASE_SA_SECRET", "").strip()
+                    or os.environ.get("FIREBASE_SA_SECRET_B64", "").strip())
+          if using_custom_client_firebase and sa_raw and project_id and selected_app_id and apk_sha1_hex:
               key_path = "/tmp/firebase-sha-sa.pem"
               try:
                   sa_text = sa_raw if sa_raw.startswith("{") else base64.b64decode("".join(sa_raw.split())).decode("utf-8")
@@ -347,22 +354,42 @@ jobs:
               out_path = f"/tmp/google-services-{suffix}.json"
               if not os.path.exists(out_path):
                   comp_fallback = json.loads(json.dumps(data))
-                  for c in comp_fallback.get("client", []):
-                      if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == selected_pkg:
-                          cloned = json.loads(json.dumps(c))
-                          cloned["client_info"]["android_client_info"]["package_name"] = comp_pkg
-                          comp_fallback["client"].append(cloned)
-                          break
+                  existing_pkgs = {
+                      c.get("client_info", {}).get("android_client_info", {}).get("package_name", "")
+                      for c in comp_fallback.get("client", [])
+                  }
+                  if comp_pkg not in existing_pkgs:
+                      for c in comp_fallback.get("client", []):
+                          if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == selected_pkg:
+                              cloned = json.loads(json.dumps(c))
+                              cloned["client_info"]["android_client_info"]["package_name"] = comp_pkg
+                              comp_fallback["client"].append(cloned)
+                              break
                   with open(out_path, "w", encoding="utf-8") as cf:
                       json.dump(comp_fallback, cf, indent=2)
-                  print(f"Prepared fallback google-services-{suffix}.json with package={comp_pkg}")
+                  print(f"Prepared google-services-{suffix}.json for project={project_id} package={comp_pkg}")
 
           with open("/tmp/google-services-customer.json", "w", encoding="utf-8") as cf:
               json.dump(data, cf, indent=2)
           with open("app/google-services.json", "w", encoding="utf-8") as f:
               json.dump(data, f, indent=2)
 
-          db_id = (os.environ.get("FIRESTORE_DB_ID") or "(default)").strip() or "(default)"
+          explicit_db_id = (os.environ.get("FIRESTORE_DB_ID") or "").strip()
+          xml_path = "app/src/main/res/values/firebase_applet_config.xml"
+          existing_xml_db = ""
+          if os.path.exists(xml_path):
+              with open(xml_path, "r", encoding="utf-8") as xf:
+                  m = re.search(r'name="firestore_database_id"[^>]*>([^<]+)<', xf.read())
+                  if m:
+                      existing_xml_db = m.group(1).strip()
+
+          if explicit_db_id:
+              db_id = explicit_db_id
+          elif using_custom_client_firebase:
+              db_id = "(default)"
+          else:
+              db_id = existing_xml_db or "(default)"
+
           xml_content = (
               '<?xml version="1.0" encoding="utf-8"?>\n'
               '<resources>\n'
@@ -370,9 +397,19 @@ jobs:
               '</resources>\n'
           )
           os.makedirs("app/src/main/res/values", exist_ok=True)
-          with open("app/src/main/res/values/firebase_applet_config.xml", "w", encoding="utf-8") as f:
+          with open(xml_path, "w", encoding="utf-8") as f:
               f.write(xml_content)
-          print(f"Configured firebase_applet_config.xml -> database={db_id}")
+
+          print("============================================================")
+          print(f"UNIFIED FIREBASE SYNC CONFIG FOR ALL 5 APKs:")
+          print(f"  Firebase Project : {project_id}")
+          print(f"  Firestore DB ID  : {db_id}")
+          print(f"  Customer App ID  : {base_pkg}")
+          print(f"  Admin App ID     : {admin_pkg}")
+          print(f"  Ride App ID      : {ride_pkg}")
+          print(f"  Transport App ID : {transport_pkg}")
+          print(f"  Delivery App ID  : {delivery_pkg}")
+          print("============================================================")
 
           github_env = os.environ.get("GITHUB_ENV")
           if github_env:
@@ -392,13 +429,16 @@ jobs:
         continue-on-error: true
         env:
           FIREBASE_SA_SECRET: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_SA_SECRET_B64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
         run: |
           python3 - <<'PY'
           import base64, json, os, subprocess, sys, time, urllib.request, urllib.parse, urllib.error
 
-          raw = os.environ.get("FIREBASE_SA_SECRET", "").strip()
+          raw = (os.environ.get("FIREBASE_SA_SECRET", "").strip()
+                 or os.environ.get("FIREBASE_SA_SECRET_B64", "").strip())
           if not raw:
               print("FIREBASE_SERVICE_ACCOUNT secret not set; skipping automatic rules deploy.")
+              print("IMPORTANT: If using custom GOOGLE_SERVICES_JSON, publish firestore.rules in Firebase Console or add FIREBASE_SERVICE_ACCOUNT secret so Admin & Customer sync without PERMISSION_DENIED.")
               sys.exit(0)
 
           if raw.startswith("{"):

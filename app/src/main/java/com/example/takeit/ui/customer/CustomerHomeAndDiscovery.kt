@@ -64,9 +64,17 @@ fun FoodPhoto(
     contentDescription: String,
     modifier: Modifier = Modifier
 ) {
-    if (imageUrl.startsWith("https://")) {
+    val safeUrl = remember(imageUrl) {
+        val trimmed = imageUrl.trim()
+        when {
+            trimmed.startsWith("https://", ignoreCase = true) -> trimmed
+            trimmed.startsWith("http://", ignoreCase = true) -> "https://" + trimmed.substring(7)
+            else -> ""
+        }
+    }
+    if (safeUrl.isNotEmpty()) {
         AsyncImage(
-            model = imageUrl,
+            model = safeUrl,
             contentDescription = contentDescription,
             placeholder = painterResource(resolveFoodDrawable(fallbackKey)),
             error = painterResource(resolveFoodDrawable(fallbackKey)),
@@ -113,7 +121,8 @@ fun CustomerHomeTab(
     onOpenCart: () -> Unit,
     onOpenTrackOrder: (String) -> Unit,
     onOpenOffersTab: () -> Unit,
-    onOpenRestaurantTab: () -> Unit = {}
+    onOpenRestaurantTab: () -> Unit = {},
+    onRefreshSync: () -> Unit = {}
 ) {
     val activeOrder = remember(uiState.myOrders) {
         uiState.myOrders.firstOrNull { it.status !in listOf("DELIVERED", "CANCELLED", "REFUNDED") }
@@ -358,6 +367,67 @@ fun CustomerHomeTab(
                                     IconButton(onClick = { onSearchChange("") }, modifier = Modifier.size(28.dp)) {
                                         Icon(Icons.Rounded.Close, "Clear", tint = SamosaCocoa, modifier = Modifier.size(16.dp))
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!uiState.cloudSyncError.isNullOrBlank()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color(0xFFFFF1F2),
+                        border = BorderStroke(1.2.dp, SamosaCrimson.copy(alpha = 0.55f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .testTag("customer_cloud_sync_error_banner")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Rounded.CloudOff, contentDescription = "Cloud Sync Issue", tint = SamosaCrimson, modifier = Modifier.size(20.dp))
+                                Text(
+                                    text = "Cloud Sync Issue (${uiState.firebaseProjectId})",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = SamosaMaroon
+                                )
+                            }
+                            Text(
+                                text = uiState.cloudSyncError,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SamosaEspresso
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                FilledTonalButton(
+                                    onClick = onRefreshSync,
+                                    enabled = !uiState.isCheckingCloudSync,
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = SamosaCrimson,
+                                        contentColor = Color.White
+                                    ),
+                                    modifier = Modifier.testTag("customer_retry_sync_btn")
+                                ) {
+                                    if (uiState.isCheckingCloudSync) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(14.dp),
+                                            color = Color.White,
+                                            strokeWidth = 2.dp
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                    Text("Retry Sync", fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

@@ -6,7 +6,7 @@ const {
   assertFails,
 } = require("@firebase/rules-unit-testing");
 
-const PROJECT_ID = "takeit-rules-test";
+const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
 const DB_ID = "ai-studio-android-takeit-078b58a0-a9d9-4953-b395-099ee3d666f2";
 const MAIN_ADMIN_EMAIL = "buildolive4@gmail.com";
 const CO_ADMIN_EMAIL = "manager@takeit.app";
@@ -75,7 +75,13 @@ describe("Take It Food Delivery & Full-Control Admin Rules", () => {
     await assertSucceeds(mainAdmin.collection("takeit_co_admins").doc(CO_ADMIN_EMAIL).set(coAdminPayload));
     await assertSucceeds(mainAdmin.collection("takeit_co_admins").get());
     await assertSucceeds(coAdmin.collection("takeit_co_admins").doc(CO_ADMIN_EMAIL).get());
-    await assertFails(coAdmin.collection("takeit_co_admins").get());
+    await assertSucceeds(coAdmin.collection("takeit_co_admins").get());
+    await assertFails(coAdmin.collection("takeit_co_admins").doc("other@takeit.app").set({
+      ...coAdminPayload,
+      email: "other@takeit.app",
+      roleType: "CO_ADMIN",
+    }));
+    await assertFails(customer.collection("takeit_co_admins").get());
     await assertFails(customer.collection("takeit_co_admins").doc(CO_ADMIN_EMAIL).get());
   });
 
@@ -256,5 +262,85 @@ describe("Take It Food Delivery & Full-Control Admin Rules", () => {
         updatedAt: nowTs(),
       })
     );
+  });
+
+  it("syncs Admin uploads (category, hero banner, restaurant, dish) immediately to Customer reads", async () => {
+    const mainAdmin = dbFor("admin-1", "BuildOlive4@gmail.com", true);
+    const customer = dbFor("cust-sync", "samosafan@gmail.com", true);
+
+    await assertSucceeds(
+      mainAdmin.collection("takeit_categories").doc("cat_samosa").set({
+        name: "Samosa",
+        emoji: "🥟",
+        imageUrl: "https://i.ibb.co/example/samosa.jpg",
+        sortOrder: 0,
+        activeFlag: true,
+        createdAt: nowTs(),
+        updatedAt: nowTs(),
+      })
+    );
+    await assertSucceeds(
+      mainAdmin.collection("takeit_hero_banners").doc("ban_1").set({
+        title: "Hot Samosa Party",
+        subtitle: "Flat 50% OFF today",
+        imageUrl: "https://i.ibb.co/example/banner.jpg",
+        restaurantId: "rest_sp1",
+        promoCode: "SAMOSA50",
+        sortOrder: 0,
+        activeFlag: true,
+        createdAt: nowTs(),
+        updatedAt: nowTs(),
+      })
+    );
+    await assertSucceeds(
+      mainAdmin.collection("takeit_restaurants").doc("rest_sp1").set({
+        name: "Samosa Party Express",
+        cuisine: "Snacks, Chai",
+        category: "Samosa",
+        rating: 4.8,
+        ratingCount: "500+",
+        deliveryTime: "20 min",
+        priceForTwo: 150,
+        offerTag: "50% OFF",
+        offerCode: "SAMOSA50",
+        address: "Sector 62, Noida",
+        imageUrl: "https://i.ibb.co/example/rest.jpg",
+        offerImageUrl: "https://i.ibb.co/example/offer.jpg",
+        latitude: 28.4812,
+        longitude: 77.5125,
+        ownerEmail: "",
+        pureVegFlag: true,
+        freeDeliveryFlag: true,
+        verifiedFlag: true,
+        openFlag: true,
+        featuredFlag: true,
+        createdAt: nowTs(),
+        updatedAt: nowTs(),
+      })
+    );
+    await assertSucceeds(
+      mainAdmin.collection("takeit_menu_items").doc("dish_sp1").set({
+        restaurantId: "rest_sp1",
+        restaurantName: "Samosa Party Express",
+        name: "Punjabi Aloo Samosa (2 Pcs)",
+        description: "Crispy flaky pastry with spiced potato filling",
+        category: "Samosa",
+        price: 49,
+        originalPrice: 69,
+        vegFlag: true,
+        availableFlag: true,
+        bestsellerFlag: true,
+        rating: 4.9,
+        imageUrl: "https://i.ibb.co/example/dish.jpg",
+        createdAt: nowTs(),
+        updatedAt: nowTs(),
+      })
+    );
+
+    // Customer immediately reads all Admin uploads
+    await assertSucceeds(customer.collection("takeit_categories").get());
+    await assertSucceeds(customer.collection("takeit_hero_banners").get());
+    await assertSucceeds(customer.collection("takeit_restaurants").get());
+    await assertSucceeds(customer.collection("takeit_menu_items").get());
   });
 });

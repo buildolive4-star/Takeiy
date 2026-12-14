@@ -637,6 +637,82 @@ fun AdminOverviewTab(
                         color = AdminMuted
                     )
 
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF0B132B),
+                        border = BorderStroke(1.dp, AdminBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Cloud Project: ${uiState.firebaseProjectId.ifBlank { "connecting..." }}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = AdminCyan,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "DB: ${uiState.firestoreDatabaseId.ifBlank { "(default)" }} • ${uiState.restaurants.size} Restaurants • ${uiState.menuItems.size} Dishes • ${uiState.categories.size} Categories",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = AdminMuted,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                OutlinedButton(
+                                    onClick = { viewModel.verifyAndRefreshCloudSync() },
+                                    enabled = !uiState.isCheckingCloudSync,
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, AdminEmerald.copy(alpha = 0.7f)),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier
+                                        .height(34.dp)
+                                        .testTag("admin_verify_cloud_sync_btn")
+                                ) {
+                                    if (uiState.isCheckingCloudSync) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(13.dp),
+                                            color = AdminEmerald,
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        Icon(Icons.Rounded.Sync, contentDescription = "Verify Sync", tint = AdminEmerald, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Check Sync", style = MaterialTheme.typography.labelSmall, color = AdminEmerald, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            if (!uiState.cloudSyncError.isNullOrBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color(0xFF450A0A),
+                                    border = BorderStroke(1.dp, AdminCrimson),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("admin_cloud_sync_error_box")
+                                ) {
+                                    Text(
+                                        text = uiState.cloudSyncError,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFFFECACA),
+                                        modifier = Modifier.padding(8.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     if (uiState.canManageSettings) {
                         HorizontalDivider(color = AdminBorder)
                         Row(

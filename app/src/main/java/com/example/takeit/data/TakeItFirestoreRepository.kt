@@ -5,13 +5,16 @@ import android.util.Log
 import com.example.R
 import com.example.takeit.model.*
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -22,9 +25,15 @@ import java.util.UUID
 
 class TakeItFirestoreRepository(context: Context) {
 
-    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(
-        context.getString(R.string.firestore_database_id)
-    )
+    val firestoreDatabaseId: String = context.getString(R.string.firestore_database_id)
+
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(firestoreDatabaseId)
+
+    fun getFirebaseProjectId(): String = try {
+        FirebaseApp.getInstance().options.projectId?.takeIf { it.isNotBlank() } ?: "unknown-project"
+    } catch (_: Exception) {
+        "unknown-project"
+    }
 
     private fun requireUid(): String {
         val uid = Firebase.auth.currentUser?.uid
@@ -37,8 +46,37 @@ class TakeItFirestoreRepository(context: Context) {
         return "${prefix}_$token"
     }
 
-    private fun logError(op: String, path: String, e: Exception) {
+    private fun sanitizeImageUrl(raw: String, maxLen: Int = 550): String {
+        val trimmed = raw.trim()
+        if (trimmed.isBlank()) return ""
+        val normalized = when {
+            trimmed.startsWith("https://", ignoreCase = true) -> "https://" + trimmed.substring(8)
+            trimmed.startsWith("http://", ignoreCase = true) -> "https://" + trimmed.substring(7)
+            else -> return ""
+        }
+        return normalized.take(maxLen)
+    }
+
+    private fun logError(op: String, path: String, e: Throwable) {
         Log.e("TakeItFirestore", "Firestore $op failed at $path: ${e.message}", e)
+    }
+
+    private fun formatListenerError(collection: String, e: Throwable): String {
+        val fsEx = generateSequence(e) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .firstOrNull()
+        val code = fsEx?.code?.name ?: e.javaClass.simpleName
+        val project = getFirebaseProjectId()
+        return when (fsEx?.code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                "Firestore PERMISSION_DENIED on $collection (Project: $project, DB: $firestoreDatabaseId). Publish firestore.rules in Firebase Console."
+            FirebaseFirestoreException.Code.NOT_FOUND ->
+                "Firestore database '$firestoreDatabaseId' not found in project '$project'."
+            FirebaseFirestoreException.Code.UNAVAILABLE ->
+                "Offline or unable to reach Cloud Firestore ($project). Check internet connection."
+            else ->
+                "Sync error ($code) on $collection [$project / $firestoreDatabaseId]: ${fsEx?.message ?: e.localizedMessage ?: "Unknown error"}"
+        }
     }
 
     private inline fun <reified T> DocumentSnapshot.toSafeObject(): T? {
@@ -50,18 +88,36 @@ class TakeItFirestoreRepository(context: Context) {
         }
     }
 
+    suspend fun verifyCloudCatalogSync(): Result<String> {
+        requireUid()
+        return try {
+            val restSnap = db.collection("takeit_restaurants").get(Source.SERVER).await()
+            val dishSnap = db.collection("takeit_menu_items").get(Source.SERVER).await()
+            val catSnap = db.collection("takeit_categories").get(Source.SERVER).await()
+            Result.success(
+                "Cloud synced (${getFirebaseProjectId()} / $firestoreDatabaseId): ${restSnap.size()} restaurants, ${dishSnap.size()} dishes, ${catSnap.size()} categories."
+            )
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logError("verifyCloudCatalogSync", "takeit_restaurants", e)
+            Result.failure(IllegalStateException(formatListenerError("catalog", e), e))
+        }
+    }
+
     // --- LIVE OBSERVERS ---
 
-    fun observeConfig(): Flow<TakeItAppConfig> =
+    fun observeConfig(onError: ((String) -> Unit)? = null): Flow<TakeItAppConfig> =
         db.collection("takeit_config").document("live")
             .snapshots(MetadataChanges.INCLUDE)
             .map { snap -> snap.toSafeObject<TakeItAppConfig>() ?: TakeItAppConfig() }
             .catch { e ->
                 if (e is CancellationException) throw e
+                logError("observeConfig", "takeit_config/live", e)
+                onError?.invoke(formatListenerError("takeit_config", e))
                 emit(TakeItAppConfig())
             }
 
-    fun observeRestaurants(): Flow<List<Restaurant>> =
+    fun observeRestaurants(onError: ((String) -> Unit)? = null): Flow<List<Restaurant>> =
         db.collection("takeit_restaurants")
             .snapshots(MetadataChanges.INCLUDE)
             .map { qs ->
@@ -70,10 +126,12 @@ class TakeItFirestoreRepository(context: Context) {
             }
             .catch { e ->
                 if (e is CancellationException) throw e
+                logError("observeRestaurants", "takeit_restaurants", e)
+                onError?.invoke(formatListenerError("takeit_restaurants", e))
                 emit(emptyList())
             }
 
-    fun observeMenuItems(): Flow<List<MenuItem>> =
+    fun observeMenuItems(onError: ((String) -> Unit)? = null): Flow<List<MenuItem>> =
         db.collection("takeit_menu_items")
             .snapshots(MetadataChanges.INCLUDE)
             .map { qs ->
@@ -82,10 +140,12 @@ class TakeItFirestoreRepository(context: Context) {
             }
             .catch { e ->
                 if (e is CancellationException) throw e
+                logError("observeMenuItems", "takeit_menu_items", e)
+                onError?.invoke(formatListenerError("takeit_menu_items", e))
                 emit(emptyList())
             }
 
-    fun observeCoupons(): Flow<List<PromoCoupon>> =
+    fun observeCoupons(onError: ((String) -> Unit)? = null): Flow<List<PromoCoupon>> =
         db.collection("takeit_coupons")
             .snapshots(MetadataChanges.INCLUDE)
             .map { qs ->
@@ -94,10 +154,12 @@ class TakeItFirestoreRepository(context: Context) {
             }
             .catch { e ->
                 if (e is CancellationException) throw e
+                logError("observeCoupons", "takeit_coupons", e)
+                onError?.invoke(formatListenerError("takeit_coupons", e))
                 emit(emptyList())
             }
 
-    fun observeCategories(): Flow<List<FoodCategory>> =
+    fun observeCategories(onError: ((String) -> Unit)? = null): Flow<List<FoodCategory>> =
         db.collection("takeit_categories")
             .snapshots(MetadataChanges.INCLUDE)
             .map { qs ->
@@ -106,10 +168,12 @@ class TakeItFirestoreRepository(context: Context) {
             }
             .catch { e ->
                 if (e is CancellationException) throw e
+                logError("observeCategories", "takeit_categories", e)
+                onError?.invoke(formatListenerError("takeit_categories", e))
                 emit(emptyList())
             }
 
-    fun observeHeroBanners(): Flow<List<HeroBannerSlide>> =
+    fun observeHeroBanners(onError: ((String) -> Unit)? = null): Flow<List<HeroBannerSlide>> =
         db.collection("takeit_hero_banners")
             .snapshots(MetadataChanges.INCLUDE)
             .map { qs ->
@@ -118,6 +182,8 @@ class TakeItFirestoreRepository(context: Context) {
             }
             .catch { e ->
                 if (e is CancellationException) throw e
+                logError("observeHeroBanners", "takeit_hero_banners", e)
+                onError?.invoke(formatListenerError("takeit_hero_banners", e))
                 emit(emptyList())
             }
 
@@ -314,7 +380,7 @@ class TakeItFirestoreRepository(context: Context) {
             val updates = mutableMapOf<String, Any>("updatedAt" to FieldValue.serverTimestamp())
             name?.takeIf { it.isNotBlank() }?.let { updates["name"] = it.trim().take(80) }
             phone?.let { updates["phone"] = it.trim().take(30) }
-            avatarUrl?.let { updates["avatarUrl"] = it.trim().take(500) }
+            avatarUrl?.let { updates["avatarUrl"] = sanitizeImageUrl(it, 500) }
             activeAddressLabel?.let { updates["activeAddressLabel"] = it.trim().take(60) }
             activeAddressLine?.let { updates["activeAddressLine"] = it.trim().take(260) }
             favoriteIds?.let { updates["favoriteRestaurantIds"] = it.take(100) }
@@ -602,29 +668,25 @@ class TakeItFirestoreRepository(context: Context) {
         val id = if (isNew) cleanId("cat") else category.id
         return try {
             val ref = db.collection("takeit_categories").document(id)
+            val payload = mutableMapOf<String, Any>(
+                "name" to category.name.trim().take(55),
+                "emoji" to category.emoji.trim().ifBlank { "🍽️" }.take(14),
+                "imageUrl" to sanitizeImageUrl(category.imageUrl),
+                "sortOrder" to category.sortOrder.coerceIn(0, 999),
+                "activeFlag" to category.activeFlag,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
             if (isNew) {
-                ref.set(
-                    mapOf(
-                        "name" to category.name.trim().take(55),
-                        "emoji" to category.emoji.trim().ifBlank { "🍽️" }.take(14),
-                        "imageUrl" to category.imageUrl.trim().take(550),
-                        "sortOrder" to category.sortOrder.coerceIn(0, 999),
-                        "activeFlag" to category.activeFlag,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                payload["createdAt"] = FieldValue.serverTimestamp()
+                ref.set(payload).await()
             } else {
-                ref.update(
-                    mapOf(
-                        "name" to category.name.trim().take(55),
-                        "emoji" to category.emoji.trim().ifBlank { "🍽️" }.take(14),
-                        "imageUrl" to category.imageUrl.trim().take(550),
-                        "sortOrder" to category.sortOrder.coerceIn(0, 999),
-                        "activeFlag" to category.activeFlag,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                val existing = ref.get().await()
+                if (!existing.exists() || existing.getTimestamp("createdAt") == null) {
+                    payload["createdAt"] = FieldValue.serverTimestamp()
+                    ref.set(payload, SetOptions.merge()).await()
+                } else {
+                    ref.update(payload).await()
+                }
             }
             Result.success(id)
         } catch (e: Exception) {
@@ -652,33 +714,27 @@ class TakeItFirestoreRepository(context: Context) {
         val id = if (isNew) cleanId("ban") else banner.id
         return try {
             val ref = db.collection("takeit_hero_banners").document(id)
+            val payload = mutableMapOf<String, Any>(
+                "title" to banner.title.trim().take(110),
+                "subtitle" to banner.subtitle.trim().take(170),
+                "imageUrl" to sanitizeImageUrl(banner.imageUrl),
+                "restaurantId" to banner.restaurantId.trim().take(120),
+                "promoCode" to banner.promoCode.trim().uppercase().take(35),
+                "sortOrder" to banner.sortOrder.coerceIn(0, 999),
+                "activeFlag" to banner.activeFlag,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
             if (isNew) {
-                ref.set(
-                    mapOf(
-                        "title" to banner.title.trim().take(110),
-                        "subtitle" to banner.subtitle.trim().take(170),
-                        "imageUrl" to banner.imageUrl.trim().take(550),
-                        "restaurantId" to banner.restaurantId.trim().take(120),
-                        "promoCode" to banner.promoCode.trim().uppercase().take(35),
-                        "sortOrder" to banner.sortOrder.coerceIn(0, 999),
-                        "activeFlag" to banner.activeFlag,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                payload["createdAt"] = FieldValue.serverTimestamp()
+                ref.set(payload).await()
             } else {
-                ref.update(
-                    mapOf(
-                        "title" to banner.title.trim().take(110),
-                        "subtitle" to banner.subtitle.trim().take(170),
-                        "imageUrl" to banner.imageUrl.trim().take(550),
-                        "restaurantId" to banner.restaurantId.trim().take(120),
-                        "promoCode" to banner.promoCode.trim().uppercase().take(35),
-                        "sortOrder" to banner.sortOrder.coerceIn(0, 999),
-                        "activeFlag" to banner.activeFlag,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                val existing = ref.get().await()
+                if (!existing.exists() || existing.getTimestamp("createdAt") == null) {
+                    payload["createdAt"] = FieldValue.serverTimestamp()
+                    ref.set(payload, SetOptions.merge()).await()
+                } else {
+                    ref.update(payload).await()
+                }
             }
             Result.success(id)
         } catch (e: Exception) {
@@ -706,59 +762,40 @@ class TakeItFirestoreRepository(context: Context) {
         val id = if (isNew) cleanId("rest") else restaurant.id
         return try {
             val ref = db.collection("takeit_restaurants").document(id)
+            val payload = mutableMapOf<String, Any>(
+                "name" to restaurant.name.trim().take(90),
+                "cuisine" to restaurant.cuisine.trim().ifBlank { "Multi Cuisine" }.take(110),
+                "category" to restaurant.category.trim().ifBlank { "Pizza" }.take(50),
+                "rating" to restaurant.rating.coerceIn(0.0, 5.0),
+                "ratingCount" to restaurant.ratingCount.ifBlank { "New" }.take(35),
+                "deliveryTime" to restaurant.deliveryTime.ifBlank { "30 min" }.take(35),
+                "priceForTwo" to restaurant.priceForTwo.coerceIn(50, 50000),
+                "offerTag" to restaurant.offerTag.take(35),
+                "offerCode" to restaurant.offerCode.uppercase().take(35),
+                "address" to restaurant.address.take(220),
+                "imageUrl" to sanitizeImageUrl(restaurant.imageUrl),
+                "offerImageUrl" to sanitizeImageUrl(restaurant.offerImageUrl),
+                "latitude" to restaurant.latitude.coerceIn(-90.0, 90.0),
+                "longitude" to restaurant.longitude.coerceIn(-180.0, 180.0),
+                "ownerEmail" to restaurant.ownerEmail.trim().lowercase().take(115),
+                "pureVegFlag" to restaurant.pureVegFlag,
+                "freeDeliveryFlag" to restaurant.freeDeliveryFlag,
+                "verifiedFlag" to restaurant.verifiedFlag,
+                "openFlag" to restaurant.openFlag,
+                "featuredFlag" to restaurant.featuredFlag,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
             if (isNew) {
-                ref.set(
-                    mapOf(
-                        "name" to restaurant.name.trim().take(90),
-                        "cuisine" to restaurant.cuisine.trim().ifBlank { "Multi Cuisine" }.take(110),
-                        "category" to restaurant.category.trim().ifBlank { "Pizza" }.take(50),
-                        "rating" to restaurant.rating.coerceIn(0.0, 5.0),
-                        "ratingCount" to restaurant.ratingCount.ifBlank { "New" }.take(35),
-                        "deliveryTime" to restaurant.deliveryTime.ifBlank { "30 min" }.take(35),
-                        "priceForTwo" to restaurant.priceForTwo.coerceIn(50, 50000),
-                        "offerTag" to restaurant.offerTag.take(35),
-                        "offerCode" to restaurant.offerCode.uppercase().take(35),
-                        "address" to restaurant.address.take(220),
-                        "imageUrl" to restaurant.imageUrl.trim().take(550),
-                        "offerImageUrl" to restaurant.offerImageUrl.trim().take(550),
-                        "latitude" to restaurant.latitude.coerceIn(-90.0, 90.0),
-                        "longitude" to restaurant.longitude.coerceIn(-180.0, 180.0),
-                        "ownerEmail" to restaurant.ownerEmail.trim().lowercase().take(115),
-                        "pureVegFlag" to restaurant.pureVegFlag,
-                        "freeDeliveryFlag" to restaurant.freeDeliveryFlag,
-                        "verifiedFlag" to restaurant.verifiedFlag,
-                        "openFlag" to restaurant.openFlag,
-                        "featuredFlag" to restaurant.featuredFlag,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                payload["createdAt"] = FieldValue.serverTimestamp()
+                ref.set(payload).await()
             } else {
-                ref.update(
-                    mapOf(
-                        "name" to restaurant.name.trim().take(90),
-                        "cuisine" to restaurant.cuisine.trim().ifBlank { "Multi Cuisine" }.take(110),
-                        "category" to restaurant.category.trim().ifBlank { "Pizza" }.take(50),
-                        "rating" to restaurant.rating.coerceIn(0.0, 5.0),
-                        "ratingCount" to restaurant.ratingCount.ifBlank { "New" }.take(35),
-                        "deliveryTime" to restaurant.deliveryTime.ifBlank { "30 min" }.take(35),
-                        "priceForTwo" to restaurant.priceForTwo.coerceIn(50, 50000),
-                        "offerTag" to restaurant.offerTag.take(35),
-                        "offerCode" to restaurant.offerCode.uppercase().take(35),
-                        "address" to restaurant.address.take(220),
-                        "imageUrl" to restaurant.imageUrl.trim().take(550),
-                        "offerImageUrl" to restaurant.offerImageUrl.trim().take(550),
-                        "latitude" to restaurant.latitude.coerceIn(-90.0, 90.0),
-                        "longitude" to restaurant.longitude.coerceIn(-180.0, 180.0),
-                        "ownerEmail" to restaurant.ownerEmail.trim().lowercase().take(115),
-                        "pureVegFlag" to restaurant.pureVegFlag,
-                        "freeDeliveryFlag" to restaurant.freeDeliveryFlag,
-                        "verifiedFlag" to restaurant.verifiedFlag,
-                        "openFlag" to restaurant.openFlag,
-                        "featuredFlag" to restaurant.featuredFlag,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                val existing = ref.get().await()
+                if (!existing.exists() || existing.getTimestamp("createdAt") == null) {
+                    payload["createdAt"] = FieldValue.serverTimestamp()
+                    ref.set(payload, SetOptions.merge()).await()
+                } else {
+                    ref.update(payload).await()
+                }
             }
             Result.success(id)
         } catch (e: Exception) {
@@ -800,43 +837,32 @@ class TakeItFirestoreRepository(context: Context) {
         val id = if (isNew) cleanId("dish") else item.id
         return try {
             val ref = db.collection("takeit_menu_items").document(id)
+            val payload = mutableMapOf<String, Any>(
+                "restaurantId" to item.restaurantId,
+                "restaurantName" to item.restaurantName.take(90),
+                "name" to item.name.trim().take(110),
+                "description" to item.description.trim().take(280),
+                "category" to item.category.trim().ifBlank { "Recommended" }.take(50),
+                "price" to item.price.coerceIn(1, 50000),
+                "originalPrice" to item.originalPrice.coerceIn(0, 60000),
+                "vegFlag" to item.vegFlag,
+                "availableFlag" to item.availableFlag,
+                "bestsellerFlag" to item.bestsellerFlag,
+                "rating" to item.rating.coerceIn(0.0, 5.0),
+                "imageUrl" to sanitizeImageUrl(item.imageUrl),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
             if (isNew) {
-                ref.set(
-                    mapOf(
-                        "restaurantId" to item.restaurantId,
-                        "restaurantName" to item.restaurantName.take(90),
-                        "name" to item.name.trim().take(110),
-                        "description" to item.description.trim().take(280),
-                        "category" to item.category.trim().ifBlank { "Recommended" }.take(50),
-                        "price" to item.price.coerceIn(1, 50000),
-                        "originalPrice" to item.originalPrice.coerceIn(0, 60000),
-                        "vegFlag" to item.vegFlag,
-                        "availableFlag" to item.availableFlag,
-                        "bestsellerFlag" to item.bestsellerFlag,
-                        "rating" to item.rating.coerceIn(0.0, 5.0),
-                        "imageUrl" to item.imageUrl.trim().take(550),
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                payload["createdAt"] = FieldValue.serverTimestamp()
+                ref.set(payload).await()
             } else {
-                ref.update(
-                    mapOf(
-                        "restaurantId" to item.restaurantId,
-                        "restaurantName" to item.restaurantName.take(90),
-                        "name" to item.name.trim().take(110),
-                        "description" to item.description.trim().take(280),
-                        "category" to item.category.trim().ifBlank { "Recommended" }.take(50),
-                        "price" to item.price.coerceIn(1, 50000),
-                        "originalPrice" to item.originalPrice.coerceIn(0, 60000),
-                        "vegFlag" to item.vegFlag,
-                        "availableFlag" to item.availableFlag,
-                        "bestsellerFlag" to item.bestsellerFlag,
-                        "rating" to item.rating.coerceIn(0.0, 5.0),
-                        "imageUrl" to item.imageUrl.trim().take(550),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                val existing = ref.get().await()
+                if (!existing.exists() || existing.getTimestamp("createdAt") == null) {
+                    payload["createdAt"] = FieldValue.serverTimestamp()
+                    ref.set(payload, SetOptions.merge()).await()
+                } else {
+                    ref.update(payload).await()
+                }
             }
             Result.success(id)
         } catch (e: Exception) {
@@ -1594,7 +1620,7 @@ class TakeItFirestoreRepository(context: Context) {
 
     // --- MOBILITY VEHICLE CATEGORIES & DYNAMIC PRICING ---
 
-    fun observeMobilityVehicles(): Flow<List<MobilityVehicleCategory>> =
+    fun observeMobilityVehicles(onError: ((String) -> Unit)? = null): Flow<List<MobilityVehicleCategory>> =
         db.collection("takeit_vehicle_categories")
             .snapshots(MetadataChanges.INCLUDE)
             .map { qs ->
@@ -1603,6 +1629,8 @@ class TakeItFirestoreRepository(context: Context) {
             }
             .catch { e ->
                 if (e is CancellationException) throw e
+                logError("observeMobilityVehicles", "takeit_vehicle_categories", e)
+                onError?.invoke(formatListenerError("takeit_vehicle_categories", e))
                 emit(emptyList())
             }
 
@@ -1623,7 +1651,7 @@ class TakeItFirestoreRepository(context: Context) {
                 "perMinRate" to vehicle.perMinRate.coerceAtLeast(0),
                 "minFare" to vehicle.minFare.coerceAtLeast(0),
                 "commissionPercent" to vehicle.commissionPercent.coerceIn(0, 60),
-                "imageUrl" to vehicle.imageUrl.trim().take(550),
+                "imageUrl" to sanitizeImageUrl(vehicle.imageUrl),
                 "sortOrder" to vehicle.sortOrder.coerceIn(0, 999),
                 "activeFlag" to vehicle.activeFlag,
                 "updatedAt" to FieldValue.serverTimestamp()
@@ -1633,6 +1661,10 @@ class TakeItFirestoreRepository(context: Context) {
                 data["createdAt"] = FieldValue.serverTimestamp()
                 ref.set(data).await()
             } else {
+                val existing = ref.get().await()
+                if (!existing.exists() || existing.getTimestamp("createdAt") == null) {
+                    data["createdAt"] = FieldValue.serverTimestamp()
+                }
                 ref.set(data, SetOptions.merge()).await()
             }
             Result.success(id)
@@ -1739,8 +1771,8 @@ class TakeItFirestoreRepository(context: Context) {
                 "aadhaarLast4" to profile.aadhaarLast4.filter { it.isDigit() }.take(4),
                 "bankAccount" to profile.bankAccount.trim().take(32),
                 "ifscCode" to profile.ifscCode.trim().uppercase().take(20),
-                "licensePhotoUrl" to profile.licensePhotoUrl.trim().take(550),
-                "vehiclePhotoUrl" to profile.vehiclePhotoUrl.trim().take(550),
+                "licensePhotoUrl" to sanitizeImageUrl(profile.licensePhotoUrl),
+                "vehiclePhotoUrl" to sanitizeImageUrl(profile.vehiclePhotoUrl),
                 "onlineFlag" to profile.onlineFlag,
                 "updatedAt" to FieldValue.serverTimestamp()
             )

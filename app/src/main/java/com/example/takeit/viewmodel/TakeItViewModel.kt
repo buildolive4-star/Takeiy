@@ -74,6 +74,10 @@ data class TakeItUiState(
     val searchQuery: String = "",
     val isUploadingPhoto: Boolean = false,
     val lastPhotoUploadError: String? = null,
+    val firebaseProjectId: String = "",
+    val firestoreDatabaseId: String = "",
+    val cloudSyncError: String? = null,
+    val isCheckingCloudSync: Boolean = false,
     val snackbarMessage: String? = null,
     // Mobility Fleet, Captain KYC, Withdrawals & Safety Contacts
     val mobilityVehicles: List<MobilityVehicleCategory> = emptyList(),
@@ -154,13 +158,37 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
         TakeItUiState(
             appVariant = initialVariant,
             isInAdminMode = initialVariant == TakeItAppVariant.ADMIN,
-            isInDeliveryMode = initialVariant == TakeItAppVariant.DELIVERY
+            isInDeliveryMode = initialVariant == TakeItAppVariant.DELIVERY,
+            firebaseProjectId = repo.getFirebaseProjectId(),
+            firestoreDatabaseId = repo.firestoreDatabaseId
         )
     )
     val uiState: StateFlow<TakeItUiState> = _uiState.asStateFlow()
 
     private val sessionJobs = mutableListOf<Job>()
     private val adminJobs = mutableListOf<Job>()
+
+    private fun reportCloudSyncError(msg: String) {
+        _uiState.update { it.copy(cloudSyncError = msg) }
+    }
+
+    fun verifyAndRefreshCloudSync() {
+        val state = _uiState.value
+        if (state.uid.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCheckingCloudSync = true) }
+            repo.verifyCloudCatalogSync()
+                .onSuccess { summary ->
+                    _uiState.update { it.copy(isCheckingCloudSync = false, cloudSyncError = null) }
+                    showMessage(summary)
+                }
+                .onFailure { err ->
+                    val msg = err.localizedMessage ?: "Cloud sync check failed"
+                    _uiState.update { it.copy(isCheckingCloudSync = false, cloudSyncError = msg) }
+                    showMessage(msg)
+                }
+        }
+    }
 
     fun attachSession(uid: String, displayName: String, email: String) {
         if (_uiState.value.isAttached && _uiState.value.uid == uid) return
@@ -178,7 +206,10 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
                 adminRole = if (isMain) AdminRole.MAIN_ADMIN else AdminRole.NONE,
                 coAdminPasscodeVerified = isMain,
                 isInAdminMode = it.appVariant == TakeItAppVariant.ADMIN,
-                isInDeliveryMode = it.appVariant == TakeItAppVariant.DELIVERY
+                isInDeliveryMode = it.appVariant == TakeItAppVariant.DELIVERY,
+                firebaseProjectId = repo.getFirebaseProjectId(),
+                firestoreDatabaseId = repo.firestoreDatabaseId,
+                cloudSyncError = null
             )
         }
 
@@ -190,22 +221,34 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
         sessionJobs += viewModelScope.launch {
-            repo.observeConfig().collect { cfg -> _uiState.update { it.copy(config = cfg) } }
+            repo.observeConfig(onError = ::reportCloudSyncError).collect { cfg ->
+                _uiState.update { it.copy(config = cfg) }
+            }
         }
         sessionJobs += viewModelScope.launch {
-            repo.observeCategories().collect { list -> _uiState.update { it.copy(categories = list) } }
+            repo.observeCategories(onError = ::reportCloudSyncError).collect { list ->
+                _uiState.update { it.copy(categories = list, cloudSyncError = if (list.isNotEmpty()) null else it.cloudSyncError) }
+            }
         }
         sessionJobs += viewModelScope.launch {
-            repo.observeHeroBanners().collect { list -> _uiState.update { it.copy(heroBanners = list) } }
+            repo.observeHeroBanners(onError = ::reportCloudSyncError).collect { list ->
+                _uiState.update { it.copy(heroBanners = list) }
+            }
         }
         sessionJobs += viewModelScope.launch {
-            repo.observeRestaurants().collect { list -> _uiState.update { it.copy(restaurants = list) } }
+            repo.observeRestaurants(onError = ::reportCloudSyncError).collect { list ->
+                _uiState.update { it.copy(restaurants = list, cloudSyncError = if (list.isNotEmpty()) null else it.cloudSyncError) }
+            }
         }
         sessionJobs += viewModelScope.launch {
-            repo.observeMenuItems().collect { list -> _uiState.update { it.copy(menuItems = list) } }
+            repo.observeMenuItems(onError = ::reportCloudSyncError).collect { list ->
+                _uiState.update { it.copy(menuItems = list, cloudSyncError = if (list.isNotEmpty()) null else it.cloudSyncError) }
+            }
         }
         sessionJobs += viewModelScope.launch {
-            repo.observeCoupons().collect { list -> _uiState.update { it.copy(coupons = list) } }
+            repo.observeCoupons(onError = ::reportCloudSyncError).collect { list ->
+                _uiState.update { it.copy(coupons = list) }
+            }
         }
         sessionJobs += viewModelScope.launch {
             repo.observeMyProfile(uid).collect { prof ->
@@ -245,7 +288,9 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
             repo.observeMyTickets(uid).collect { list -> _uiState.update { it.copy(myTickets = list) } }
         }
         sessionJobs += viewModelScope.launch {
-            repo.observeMobilityVehicles().collect { list -> _uiState.update { it.copy(mobilityVehicles = list) } }
+            repo.observeMobilityVehicles(onError = ::reportCloudSyncError).collect { list ->
+                _uiState.update { it.copy(mobilityVehicles = list) }
+            }
         }
         sessionJobs += viewModelScope.launch {
             repo.observeMyCaptainProfile(uid).collect { cp -> _uiState.update { it.copy(myCaptainProfile = cp) } }
@@ -343,7 +388,9 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.value = TakeItUiState(
             appVariant = initialVariant,
             isInAdminMode = initialVariant == TakeItAppVariant.ADMIN,
-            isInDeliveryMode = initialVariant == TakeItAppVariant.DELIVERY
+            isInDeliveryMode = initialVariant == TakeItAppVariant.DELIVERY,
+            firebaseProjectId = repo.getFirebaseProjectId(),
+            firestoreDatabaseId = repo.firestoreDatabaseId
         )
     }
 

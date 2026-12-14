@@ -402,7 +402,8 @@ private fun CustomerAppRoot(
                                     viewModel.navigateCustomer(CustomerScreen.TrackOrder(orderId))
                                 },
                                 onOpenOffersTab = { viewModel.selectCustomerTab(CustomerTab.OFFERS) },
-                                onOpenRestaurantTab = { viewModel.selectCustomerTab(CustomerTab.EXPLORE) }
+                                onOpenRestaurantTab = { viewModel.selectCustomerTab(CustomerTab.EXPLORE) },
+                                onRefreshSync = viewModel::verifyAndRefreshCloudSync
                             )
                             CustomerTab.HISTORY -> CustomerHistoryTab(
                                 uiState = uiState,

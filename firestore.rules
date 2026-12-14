@@ -14,7 +14,7 @@ service cloud.firestore {
 
     function userEmail() {
       return ('email' in request.auth.token && request.auth.token.email is string)
-        ? request.auth.token.email
+        ? request.auth.token.email.lower()
         : '';
     }
 
@@ -22,7 +22,7 @@ service cloud.firestore {
       return isSignedIn() &&
         'email' in request.auth.token &&
         'email_verified' in request.auth.token &&
-        request.auth.token.email == 'buildolive4@gmail.com' &&
+        request.auth.token.email.lower() == 'buildolive4@gmail.com' &&
         request.auth.token.email_verified == true;
     }
 
@@ -429,13 +429,7 @@ service cloud.firestore {
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
         (
-          canManageOrders() ||
-          isDeliveryPartner() ||
-          (
-            isRestaurantOwner() &&
-            existing().restaurantId == coAdminData().assignedRestaurantId &&
-            incoming().restaurantId == existing().restaurantId
-          ) ||
+          isMainAdmin() ||
           (
             isOwner(existing().userId) &&
             existing().status == 'DELIVERED' &&
@@ -447,6 +441,17 @@ service cloud.firestore {
             existing().status == 'PLACED' &&
             incoming().status == 'CANCELLED' &&
             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          (
+            coAdminDocExists() && (
+              canManageOrders() ||
+              isDeliveryPartner() ||
+              (
+                isRestaurantOwner() &&
+                existing().restaurantId == coAdminData().assignedRestaurantId &&
+                incoming().restaurantId == existing().restaurantId
+              )
+            )
           )
         );
 

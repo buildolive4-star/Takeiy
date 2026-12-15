@@ -122,7 +122,8 @@ fun CustomerHomeTab(
     onOpenTrackOrder: (String) -> Unit,
     onOpenOffersTab: () -> Unit,
     onOpenRestaurantTab: () -> Unit = {},
-    onRefreshSync: () -> Unit = {}
+    onRefreshSync: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {}
 ) {
     val activeOrder = remember(uiState.myOrders) {
         uiState.myOrders.firstOrNull { it.status !in listOf("DELIVERED", "CANCELLED", "REFUNDED") }
@@ -284,15 +285,34 @@ fun CustomerHomeTab(
                             }
 
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TakeIt3DIconOrb(
-                                    icon = Icons.Rounded.LocalOffer,
-                                    containerColor = SamosaSaffron,
-                                    depthColor = SamosaSaffron.darken3D(0.38f),
-                                    iconTint = SamosaEspresso,
-                                    size = 38.dp,
-                                    contentDescription = "Offers",
-                                    onClick = onOpenOffersTab
-                                )
+                                Box {
+                                    TakeIt3DIconOrb(
+                                        icon = Icons.Rounded.NotificationsActive,
+                                        containerColor = SamosaSaffron,
+                                        depthColor = SamosaSaffron.darken3D(0.38f),
+                                        iconTint = SamosaEspresso,
+                                        size = 38.dp,
+                                        contentDescription = "Notifications",
+                                        onClick = onOpenNotifications,
+                                        modifier = Modifier.testTag("home_notifications_bell_button")
+                                    )
+                                    if (uiState.unreadNotificationCount > 0) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = SamosaCrimson,
+                                            border = BorderStroke(1.5.dp, Color.White),
+                                            modifier = Modifier.align(Alignment.TopEnd)
+                                        ) {
+                                            Text(
+                                                "${uiState.unreadNotificationCount.coerceAtMost(99)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color.White,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
+                                }
                                 Box {
                                     TakeIt3DIconOrb(
                                         icon = Icons.Rounded.ShoppingBag,

@@ -37,10 +37,14 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.takeit.model.*
 import com.example.takeit.theme.*
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 import com.example.takeit.ui.components.TakeIt3DBackdrop
 import com.example.takeit.ui.components.TakeIt3DButton
 import com.example.takeit.ui.components.TakeIt3DCard
 import com.example.takeit.ui.components.TakeIt3DIconOrb
+import com.example.takeit.ui.components.TakeItNotificationCenterSheet
 import com.example.takeit.ui.components.darken3D
 import com.example.takeit.ui.components.lighten3D
 import com.example.takeit.ui.restaurant.RestaurantPartnerRoot
@@ -97,6 +101,7 @@ fun AdminCommandCenterRoot(
     }
 
     val activeTab = if (allowedTabs.contains(uiState.adminTab)) uiState.adminTab else AdminTab.OVERVIEW
+    var showAdminNotifications by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = AdminBg,
@@ -221,6 +226,36 @@ fun AdminCommandCenterRoot(
                             }
                             Spacer(Modifier.width(6.dp))
                         }
+
+                        Box {
+                            TakeIt3DIconOrb(
+                                icon = Icons.Rounded.NotificationsActive,
+                                containerColor = AdminCard,
+                                depthColor = Color.Black,
+                                iconTint = AdminGold,
+                                size = 40.dp,
+                                contentDescription = "Admin Alerts",
+                                onClick = { showAdminNotifications = true },
+                                modifier = Modifier.testTag("admin_notifications_bell_btn")
+                            )
+                            if (uiState.unreadNotificationCount > 0) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = AdminCrimson,
+                                    border = BorderStroke(1.5.dp, AdminSurface),
+                                    modifier = Modifier.align(Alignment.TopEnd)
+                                ) {
+                                    Text(
+                                        text = "${uiState.unreadNotificationCount.coerceAtMost(99)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.width(6.dp))
 
                         TakeIt3DIconOrb(
                             icon = Icons.AutoMirrored.Rounded.Logout,
@@ -351,6 +386,20 @@ fun AdminCommandCenterRoot(
                 AdminTab.SETTINGS -> AdminSettingsTab(uiState = uiState, viewModel = viewModel)
             }
         }
+    }
+
+    if (showAdminNotifications) {
+        TakeItNotificationCenterSheet(
+            notifications = uiState.notifications,
+            darkAdminTheme = true,
+            onDismiss = {
+                viewModel.markAllNotificationsRead()
+                showAdminNotifications = false
+            },
+            onMarkAllRead = viewModel::markAllNotificationsRead,
+            onClearAll = viewModel::clearNotifications,
+            onTestAlert = viewModel::testNotificationAlert
+        )
     }
 }
 
@@ -1267,6 +1316,7 @@ private fun AdminOrderCard(
     onCancel: () -> Unit,
     onRefund: () -> Unit
 ) {
+    val context = LocalContext.current
     TakeIt3DCard(
         containerColor = AdminSurface,
         depthColor = Color(0xFF060A15),
@@ -1289,19 +1339,93 @@ private fun AdminOrderCard(
                 Text(order.itemsSummary, style = MaterialTheme.typography.bodySmall, color = AdminMuted)
             }
 
-            Surface(shape = RoundedCornerShape(12.dp), color = AdminCard, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        "Customer: ${order.customerName} (${order.customerPhone.ifBlank { order.customerEmail }})",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AdminInk,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        "Deliver to: ${order.deliveryAddress}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AdminMuted
-                    )
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = AdminCard,
+                border = BorderStroke(1.dp, AdminBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = order.customerName.ifBlank { "Customer" },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = AdminInk,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(Icons.Rounded.Phone, contentDescription = "Mobile Number", tint = AdminEmerald, modifier = Modifier.size(15.dp))
+                                Text(
+                                    text = order.customerPhone.ifBlank { "No mobile number" },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (order.customerPhone.isNotBlank()) AdminEmerald else AdminCrimson,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                        if (order.customerPhone.isNotBlank()) {
+                            FilledTonalButton(
+                                onClick = {
+                                    runCatching {
+                                        val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${order.customerPhone.trim()}"))
+                                        dialIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        context.startActivity(dialIntent)
+                                    }
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = Color(0xFF064E3B),
+                                    contentColor = AdminEmerald
+                                ),
+                                modifier = Modifier
+                                    .height(34.dp)
+                                    .testTag("admin_call_customer_${order.orderNumber}")
+                            ) {
+                                Icon(Icons.Rounded.Call, contentDescription = "Call Customer", modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Call", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFF0B132B),
+                        border = BorderStroke(1.dp, AdminGold.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(9.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Icon(Icons.Rounded.LocationOn, contentDescription = "Delivery Address", tint = AdminGold, modifier = Modifier.size(16.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "DELIVERY ADDRESS",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AdminGold,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(
+                                    text = order.deliveryAddress.ifBlank { "Address not provided" },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AdminInk,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Pay: ${order.paymentMethod} (${order.paymentStatus})", style = MaterialTheme.typography.labelSmall, color = AdminCyan)
                         Text("OTP: ${order.otp}", style = MaterialTheme.typography.labelSmall, color = AdminGold, fontWeight = FontWeight.ExtraBold)

@@ -40,7 +40,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,7 +75,7 @@ fun CustomerCartScreen(
     onApplyCoupon: (PromoCoupon) -> Unit,
     onRemoveCoupon: () -> Unit,
     onOpenAddresses: () -> Unit,
-    onPlaceOrder: (method: String, payStatus: String, payRef: String, onCreated: (String) -> Unit) -> Unit,
+    onPlaceOrder: (method: String, payStatus: String, payRef: String, deliveryAddress: String, customerPhone: String, onCreated: (String) -> Unit) -> Unit,
     onOrderCreated: (String) -> Unit,
     onShowMessage: (String) -> Unit
 ) {
@@ -85,12 +88,40 @@ fun CustomerCartScreen(
     var pendingOrderRef by remember { mutableStateOf<String?>(null) }
     var isVerifyingPayment by remember { mutableStateOf(false) }
 
+    var checkoutPhone by remember { mutableStateOf(uiState.profile.phone) }
+    var checkoutAddress by remember {
+        mutableStateOf(
+            listOf(uiState.profile.activeAddressLabel, uiState.profile.activeAddressLine)
+                .filter { it.isNotBlank() }
+                .joinToString(" • ")
+        )
+    }
+    var showValidationError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.profile.phone) {
+        if (checkoutPhone.isBlank() && uiState.profile.phone.isNotBlank()) {
+            checkoutPhone = uiState.profile.phone
+        }
+    }
+    LaunchedEffect(uiState.profile.activeAddressLabel, uiState.profile.activeAddressLine) {
+        val profileAddr = listOf(uiState.profile.activeAddressLabel, uiState.profile.activeAddressLine)
+            .filter { it.isNotBlank() }
+            .joinToString(" • ")
+        if (profileAddr.isNotBlank()) {
+            checkoutAddress = profileAddr
+        }
+    }
+
+    val cleanPhoneDigits = checkoutPhone.filter { it.isDigit() }
+    val isPhoneValid = cleanPhoneDigits.length in 10..13
+    val isAddressValid = checkoutAddress.trim().length >= 6
+
     LaunchedEffect(Unit) {
         TakeItPaymentBus.results.collect { res ->
             if (res.orderRef == pendingOrderRef && res.status.equals("success", ignoreCase = true)) {
                 pendingOrderRef = null
                 isVerifyingPayment = false
-                onPlaceOrder("RAZORPAY", "PAID", res.paymentId, onOrderCreated)
+                onPlaceOrder("RAZORPAY", "PAID", res.paymentId, checkoutAddress.trim(), checkoutPhone.trim(), onOrderCreated)
             }
         }
     }
@@ -105,7 +136,7 @@ fun CustomerCartScreen(
                     isVerifyingPayment = false
                     if (verified != null) {
                         pendingOrderRef = null
-                        onPlaceOrder("RAZORPAY", "PAID", verified.paymentId, onOrderCreated)
+                        onPlaceOrder("RAZORPAY", "PAID", verified.paymentId, checkoutAddress.trim(), checkoutPhone.trim(), onOrderCreated)
                     }
                 }
             }
@@ -115,27 +146,52 @@ fun CustomerCartScreen(
     }
 
     val triggerPayment: () -> Unit = {
-        when (selectedMethod) {
-            "RAZORPAY" -> {
-                val ref = "TKF_${System.currentTimeMillis()}"
-                pendingOrderRef = ref
-                val launched = TakeItPaymentGateway.launchChromePayment(
-                    context = context,
-                    orderRef = ref,
-                    amount = uiState.cartTotalPayable,
-                    serviceType = "FOOD",
-                    itemTitle = uiState.cartRestaurantName,
-                    customerName = uiState.profile.name.ifBlank { uiState.displayName },
-                    customerPhone = uiState.profile.phone,
-                    userId = uiState.uid
-                )
-                if (!launched) {
-                    pendingOrderRef = null
-                    onShowMessage("Could not open browser for Razorpay Checkout.")
-                }
+        if (!isPhoneValid || !isAddressValid) {
+            showValidationError = true
+            val missingMsg = when {
+                !isPhoneValid && !isAddressValid -> "Please enter your Delivery Address and 10-digit Mobile Number first!"
+                !isPhoneValid -> "Please enter a valid 10-digit Mobile Number so Admin & Rider can reach you!"
+                else -> "Please enter your complete Delivery Address before placing your order!"
             }
-            "WALLET" -> onPlaceOrder("WALLET", "PAID", "WALLET_${System.currentTimeMillis()}", onOrderCreated)
-            else -> onPlaceOrder("COD", "PENDING", "COD_${System.currentTimeMillis()}", onOrderCreated)
+            onShowMessage(missingMsg)
+        } else {
+            showValidationError = false
+            when (selectedMethod) {
+                "RAZORPAY" -> {
+                    val ref = "TKF_${System.currentTimeMillis()}"
+                    pendingOrderRef = ref
+                    val launched = TakeItPaymentGateway.launchChromePayment(
+                        context = context,
+                        orderRef = ref,
+                        amount = uiState.cartTotalPayable,
+                        serviceType = "FOOD",
+                        itemTitle = uiState.cartRestaurantName,
+                        customerName = uiState.profile.name.ifBlank { uiState.displayName },
+                        customerPhone = checkoutPhone.trim(),
+                        userId = uiState.uid
+                    )
+                    if (!launched) {
+                        pendingOrderRef = null
+                        onShowMessage("Could not open browser for Razorpay Checkout.")
+                    }
+                }
+                "WALLET" -> onPlaceOrder(
+                    "WALLET",
+                    "PAID",
+                    "WALLET_${System.currentTimeMillis()}",
+                    checkoutAddress.trim(),
+                    checkoutPhone.trim(),
+                    onOrderCreated
+                )
+                else -> onPlaceOrder(
+                    "COD",
+                    "PENDING",
+                    "COD_${System.currentTimeMillis()}",
+                    checkoutAddress.trim(),
+                    checkoutPhone.trim(),
+                    onOrderCreated
+                )
+            }
         }
     }
 
@@ -311,7 +367,132 @@ fun CustomerCartScreen(
                                     )
                                 }
                                 TextButton(onClick = onOpenAddresses) {
-                                    Text("Change", color = SamosaCrimson, fontWeight = FontWeight.Bold)
+                                    Text("GPS / Saved", color = SamosaCrimson, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+
+                    // Mandatory Delivery Address & Mobile Number Card (Shown to Admin & Rider)
+                    item {
+                        TakeIt3DCard(
+                            containerColor = SamosaCard,
+                            depthColor = SamosaCardDepth,
+                            borderColor = if (showValidationError && (!isPhoneValid || !isAddressValid)) SamosaCrimson else SamosaSaffron.copy(alpha = 0.7f),
+                            cornerRadius = 20.dp,
+                            depth = 5.dp
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        TakeIt3DIconOrb(
+                                            icon = Icons.Rounded.ContactPhone,
+                                            containerColor = SamosaCrimson,
+                                            iconTint = Color.White,
+                                            size = 34.dp
+                                        )
+                                        Column {
+                                            Text(
+                                                "Delivery Details (Required)",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = SamosaEspresso
+                                            )
+                                            Text(
+                                                "Shared with Admin & Rider for fast delivery",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = SamosaCocoa
+                                            )
+                                        }
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = if (isPhoneValid && isAddressValid) SamosaChutney.copy(alpha = 0.14f) else SamosaCrimson.copy(alpha = 0.12f)
+                                    ) {
+                                        Text(
+                                            text = if (isPhoneValid && isAddressValid) "READY ✓" else "REQUIRED",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (isPhoneValid && isAddressValid) SamosaChutney else SamosaCrimson,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+
+                                OutlinedTextField(
+                                    value = checkoutPhone,
+                                    onValueChange = { input ->
+                                        if (input.length <= 15) checkoutPhone = input
+                                    },
+                                    label = { Text("Mobile Number *") },
+                                    placeholder = { Text("e.g. 9876543210") },
+                                    leadingIcon = { Icon(Icons.Rounded.Phone, contentDescription = null, tint = SamosaCrimson) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                    singleLine = true,
+                                    isError = showValidationError && !isPhoneValid,
+                                    supportingText = {
+                                        if (showValidationError && !isPhoneValid) {
+                                            Text("Enter a valid 10-digit mobile number", color = SamosaCrimson)
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("checkout_mobile_input")
+                                )
+
+                                OutlinedTextField(
+                                    value = checkoutAddress,
+                                    onValueChange = { checkoutAddress = it },
+                                    label = { Text("Complete Delivery Address *") },
+                                    placeholder = { Text("House / Flat No., Street, Landmark, Area") },
+                                    leadingIcon = { Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = SamosaCrimson) },
+                                    minLines = 2,
+                                    maxLines = 3,
+                                    isError = showValidationError && !isAddressValid,
+                                    supportingText = {
+                                        if (showValidationError && !isAddressValid) {
+                                            Text("Enter full address (House/Flat, Street & Landmark)", color = SamosaCrimson)
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("checkout_address_input")
+                                )
+
+                                if (uiState.addresses.isNotEmpty()) {
+                                    LazyRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        items(uiState.addresses) { saved ->
+                                            val formatted = listOf(saved.label, saved.fullAddress, saved.areaStreet, saved.landmark)
+                                                .filter { it.isNotBlank() }
+                                                .distinct()
+                                                .joinToString(", ")
+                                            AssistChip(
+                                                onClick = {
+                                                    checkoutAddress = formatted
+                                                    if (checkoutPhone.isBlank() && saved.receiverPhone.isNotBlank()) {
+                                                        checkoutPhone = saved.receiverPhone
+                                                    }
+                                                },
+                                                label = { Text(saved.label, fontWeight = FontWeight.Bold) },
+                                                leadingIcon = { Icon(Icons.Rounded.MyLocation, null, modifier = Modifier.size(15.dp)) }
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -537,7 +718,7 @@ fun CustomerCartScreen(
                                                 isVerifyingPayment = false
                                                 if (verified != null) {
                                                     pendingOrderRef = null
-                                                    onPlaceOrder("RAZORPAY", "PAID", verified.paymentId, onOrderCreated)
+                                                    onPlaceOrder("RAZORPAY", "PAID", verified.paymentId, checkoutAddress.trim(), checkoutPhone.trim(), onOrderCreated)
                                                 } else {
                                                     onShowMessage("Payment not verified yet on server. Complete payment in Chrome.")
                                                 }

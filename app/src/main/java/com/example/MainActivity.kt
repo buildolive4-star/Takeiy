@@ -1,11 +1,17 @@
 package com.example
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -48,6 +54,7 @@ import com.example.takeit.ui.components.TakeIt3DBackdrop
 import com.example.takeit.ui.components.TakeIt3DButton
 import com.example.takeit.ui.components.TakeIt3DCard
 import com.example.takeit.ui.components.TakeIt3DFloatingNavBar
+import com.example.takeit.ui.components.TakeItNotificationCenterSheet
 import com.example.takeit.ui.components.darken3D
 import com.example.takeit.ui.customer.*
 import com.example.takeit.ui.delivery.DeliveryPartnerRoot
@@ -164,8 +171,21 @@ private fun AuthenticatedTakeItShell(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
     LaunchedEffect(uid) {
         viewModel.attachSession(uid = uid, displayName = displayName, email = email)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
     }
 
     LaunchedEffect(uiState.snackbarMessage) {
@@ -340,6 +360,7 @@ private fun CustomerAppRoot(
     }
 
     val showBottomBar = uiState.currentCustomerScreen == CustomerScreen.MainTabs
+    var showNotificationsSheet by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = SamosaCream,
@@ -403,7 +424,8 @@ private fun CustomerAppRoot(
                                 },
                                 onOpenOffersTab = { viewModel.selectCustomerTab(CustomerTab.OFFERS) },
                                 onOpenRestaurantTab = { viewModel.selectCustomerTab(CustomerTab.EXPLORE) },
-                                onRefreshSync = viewModel::verifyAndRefreshCloudSync
+                                onRefreshSync = viewModel::verifyAndRefreshCloudSync,
+                                onOpenNotifications = { showNotificationsSheet = true }
                             )
                             CustomerTab.HISTORY -> CustomerHistoryTab(
                                 uiState = uiState,
@@ -476,7 +498,16 @@ private fun CustomerAppRoot(
                         onApplyCoupon = viewModel::applyCoupon,
                         onRemoveCoupon = viewModel::removeCoupon,
                         onOpenAddresses = { viewModel.navigateCustomer(CustomerScreen.Addresses) },
-                        onPlaceOrder = viewModel::placeFoodOrder,
+                        onPlaceOrder = { method, payStatus, payRef, deliveryAddr, customerPhone, onCreated ->
+                            viewModel.placeFoodOrder(
+                                paymentMethod = method,
+                                paymentStatus = payStatus,
+                                paymentRef = payRef,
+                                deliveryAddressOverride = deliveryAddr,
+                                customerPhoneOverride = customerPhone,
+                                onOrderCreated = onCreated
+                            )
+                        },
                         onOrderCreated = { newOrderId ->
                             viewModel.resetCustomerHome()
                             viewModel.navigateCustomer(CustomerScreen.TrackOrder(newOrderId))
@@ -541,6 +572,20 @@ private fun CustomerAppRoot(
                 }
             }
         }
+    }
+
+    if (showNotificationsSheet) {
+        TakeItNotificationCenterSheet(
+            notifications = uiState.notifications,
+            darkAdminTheme = false,
+            onDismiss = {
+                viewModel.markAllNotificationsRead()
+                showNotificationsSheet = false
+            },
+            onMarkAllRead = viewModel::markAllNotificationsRead,
+            onClearAll = viewModel::clearNotifications,
+            onTestAlert = viewModel::testNotificationAlert
+        )
     }
 }
 

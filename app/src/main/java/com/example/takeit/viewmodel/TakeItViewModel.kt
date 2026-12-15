@@ -7,6 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.network.ImgBbUploadService
 import com.example.network.TakeItAdminTransaction
 import com.example.network.TakeItPaymentGateway
+import com.example.takeit.alerts.TakeItAlertNotifier
+import com.example.takeit.alerts.TakeItAlertType
+import com.example.takeit.alerts.TakeItAppNotification
 import com.example.takeit.data.TakeItFirestoreRepository
 import com.example.takeit.model.*
 import kotlinx.coroutines.Job
@@ -78,6 +81,7 @@ data class TakeItUiState(
     val firestoreDatabaseId: String = "",
     val cloudSyncError: String? = null,
     val isCheckingCloudSync: Boolean = false,
+    val notifications: List<TakeItAppNotification> = emptyList(),
     val snackbarMessage: String? = null,
     // Mobility Fleet, Captain KYC, Withdrawals & Safety Contacts
     val mobilityVehicles: List<MobilityVehicleCategory> = emptyList(),
@@ -89,6 +93,7 @@ data class TakeItUiState(
     val captainVertical: CaptainVertical = CaptainVertical.FOOD
 ) {
     val currentCustomerScreen: CustomerScreen get() = customerBackStack.lastOrNull() ?: CustomerScreen.MainTabs
+    val unreadNotificationCount: Int get() = notifications.count { it.unread }
     val isMainAdmin: Boolean get() = email.trim().equals(MAIN_ADMIN_EMAIL, ignoreCase = true)
     val isRestaurantOwner: Boolean
         get() = adminRole == AdminRole.RESTAURANT_OWNER ||
@@ -168,6 +173,72 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
     private val sessionJobs = mutableListOf<Job>()
     private val adminJobs = mutableListOf<Job>()
 
+    // Baseline trackers so initial cloud sync never spams notifications, only fresh live events do
+    private var categoriesBaselineLoaded = false
+    private val seenCategoryIds = mutableSetOf<String>()
+    private var bannersBaselineLoaded = false
+    private val seenBannerIds = mutableSetOf<String>()
+    private var restaurantsBaselineLoaded = false
+    private val seenRestaurantIds = mutableSetOf<String>()
+    private var menuBaselineLoaded = false
+    private val seenMenuItemIds = mutableSetOf<String>()
+    private var couponsBaselineLoaded = false
+    private val seenCouponIds = mutableSetOf<String>()
+    private var myOrdersBaselineLoaded = false
+    private val lastMyOrderStatus = mutableMapOf<String, String>()
+    private var adminOrdersBaselineLoaded = false
+    private val seenAdminOrderIds = mutableSetOf<String>()
+
+    private fun resetAlertBaselines() {
+        categoriesBaselineLoaded = false
+        seenCategoryIds.clear()
+        bannersBaselineLoaded = false
+        seenBannerIds.clear()
+        restaurantsBaselineLoaded = false
+        seenRestaurantIds.clear()
+        menuBaselineLoaded = false
+        seenMenuItemIds.clear()
+        couponsBaselineLoaded = false
+        seenCouponIds.clear()
+        myOrdersBaselineLoaded = false
+        lastMyOrderStatus.clear()
+        adminOrdersBaselineLoaded = false
+        seenAdminOrderIds.clear()
+    }
+
+    fun pushAlert(title: String, body: String, type: TakeItAlertType) {
+        val entry = TakeItAppNotification(
+            id = "ntf_${System.currentTimeMillis()}_${Random.nextInt(100, 999)}",
+            title = title,
+            body = body,
+            type = type,
+            timestampMs = System.currentTimeMillis(),
+            unread = true
+        )
+        _uiState.update { state ->
+            state.copy(notifications = (listOf(entry) + state.notifications).take(40))
+        }
+        TakeItAlertNotifier.notifyWithSoundAndVibration(getApplication(), title, body, type)
+    }
+
+    fun markAllNotificationsRead() {
+        _uiState.update { state ->
+            state.copy(notifications = state.notifications.map { it.copy(unread = false) })
+        }
+    }
+
+    fun clearNotifications() {
+        _uiState.update { it.copy(notifications = emptyList()) }
+    }
+
+    fun testNotificationAlert() {
+        pushAlert(
+            title = "Samosa Party Alert Test",
+            body = "Strong vibration + sound notification system is active and working!",
+            type = TakeItAlertType.UPLOAD_LIVE
+        )
+    }
+
     private fun reportCloudSyncError(msg: String) {
         _uiState.update { it.copy(cloudSyncError = msg) }
     }
@@ -193,6 +264,7 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
     fun attachSession(uid: String, displayName: String, email: String) {
         if (_uiState.value.isAttached && _uiState.value.uid == uid) return
         detachSession()
+        TakeItAlertNotifier.ensureChannels(getApplication())
 
         val cleanEmail = email.trim().lowercase()
         val isMain = cleanEmail == MAIN_ADMIN_EMAIL
@@ -227,26 +299,96 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
         }
         sessionJobs += viewModelScope.launch {
             repo.observeCategories(onError = ::reportCloudSyncError).collect { list ->
+                if (!categoriesBaselineLoaded) {
+                    seenCategoryIds.addAll(list.map { it.id })
+                    categoriesBaselineLoaded = true
+                } else {
+                    val fresh = list.filter { it.id.isNotBlank() && seenCategoryIds.add(it.id) }
+                    if (fresh.isNotEmpty() && !_uiState.value.isInAdminMode) {
+                        val newest = fresh.first()
+                        pushAlert(
+                            title = "New Category Added!",
+                            body = "${newest.emoji} ${newest.name} is now live on Samosa Party.",
+                            type = TakeItAlertType.UPLOAD_LIVE
+                        )
+                    }
+                }
                 _uiState.update { it.copy(categories = list, cloudSyncError = if (list.isNotEmpty()) null else it.cloudSyncError) }
             }
         }
         sessionJobs += viewModelScope.launch {
             repo.observeHeroBanners(onError = ::reportCloudSyncError).collect { list ->
+                if (!bannersBaselineLoaded) {
+                    seenBannerIds.addAll(list.map { it.id })
+                    bannersBaselineLoaded = true
+                } else {
+                    val fresh = list.filter { it.id.isNotBlank() && seenBannerIds.add(it.id) }
+                    if (fresh.isNotEmpty() && !_uiState.value.isInAdminMode) {
+                        val newest = fresh.first()
+                        pushAlert(
+                            title = newest.title.ifBlank { "New Offer Banner Live!" },
+                            body = newest.subtitle.ifBlank { "Fresh offer uploaded on Samosa Party home." },
+                            type = TakeItAlertType.OFFER_ALERT
+                        )
+                    }
+                }
                 _uiState.update { it.copy(heroBanners = list) }
             }
         }
         sessionJobs += viewModelScope.launch {
             repo.observeRestaurants(onError = ::reportCloudSyncError).collect { list ->
+                if (!restaurantsBaselineLoaded) {
+                    seenRestaurantIds.addAll(list.map { it.id })
+                    restaurantsBaselineLoaded = true
+                } else {
+                    val fresh = list.filter { it.id.isNotBlank() && seenRestaurantIds.add(it.id) }
+                    if (fresh.isNotEmpty() && !_uiState.value.isInAdminMode) {
+                        val newest = fresh.first()
+                        pushAlert(
+                            title = "New Kitchen Live: ${newest.name}",
+                            body = "${newest.cuisine} • ${newest.deliveryTime} • Order hot now!",
+                            type = TakeItAlertType.UPLOAD_LIVE
+                        )
+                    }
+                }
                 _uiState.update { it.copy(restaurants = list, cloudSyncError = if (list.isNotEmpty()) null else it.cloudSyncError) }
             }
         }
         sessionJobs += viewModelScope.launch {
             repo.observeMenuItems(onError = ::reportCloudSyncError).collect { list ->
+                if (!menuBaselineLoaded) {
+                    seenMenuItemIds.addAll(list.map { it.id })
+                    menuBaselineLoaded = true
+                } else {
+                    val fresh = list.filter { it.id.isNotBlank() && seenMenuItemIds.add(it.id) }
+                    if (fresh.isNotEmpty() && !_uiState.value.isInAdminMode) {
+                        val newest = fresh.first()
+                        pushAlert(
+                            title = "New Dish Uploaded: ${newest.name}",
+                            body = "₹${newest.price} at ${newest.restaurantName} • Tap to order now!",
+                            type = TakeItAlertType.UPLOAD_LIVE
+                        )
+                    }
+                }
                 _uiState.update { it.copy(menuItems = list, cloudSyncError = if (list.isNotEmpty()) null else it.cloudSyncError) }
             }
         }
         sessionJobs += viewModelScope.launch {
             repo.observeCoupons(onError = ::reportCloudSyncError).collect { list ->
+                if (!couponsBaselineLoaded) {
+                    seenCouponIds.addAll(list.map { it.id })
+                    couponsBaselineLoaded = true
+                } else {
+                    val fresh = list.filter { it.id.isNotBlank() && seenCouponIds.add(it.id) }
+                    if (fresh.isNotEmpty() && !_uiState.value.isInAdminMode) {
+                        val newest = fresh.first()
+                        pushAlert(
+                            title = "New Coupon Unlocked: ${newest.code}",
+                            body = "${newest.title} • ${newest.description}",
+                            type = TakeItAlertType.OFFER_ALERT
+                        )
+                    }
+                }
                 _uiState.update { it.copy(coupons = list) }
             }
         }
@@ -256,7 +398,25 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
         sessionJobs += viewModelScope.launch {
-            repo.observeMyOrders(uid).collect { list -> _uiState.update { it.copy(myOrders = list) } }
+            repo.observeMyOrders(uid).collect { list ->
+                if (!myOrdersBaselineLoaded) {
+                    list.forEach { lastMyOrderStatus[it.id] = it.status }
+                    myOrdersBaselineLoaded = true
+                } else {
+                    list.forEach { ord ->
+                        val prev = lastMyOrderStatus[ord.id]
+                        if (prev != null && prev != ord.status) {
+                            pushAlert(
+                                title = "Order ${ord.orderNumber}: ${ord.status.replace('_', ' ')}",
+                                body = "${ord.restaurantName} • ${if (ord.riderName.isNotBlank() && ord.riderName != "Assigning Rider...") "Rider: ${ord.riderName}" else "Live status updated"}",
+                                type = TakeItAlertType.ORDER_UPDATE
+                            )
+                        }
+                        lastMyOrderStatus[ord.id] = ord.status
+                    }
+                }
+                _uiState.update { it.copy(myOrders = list) }
+            }
         }
         sessionJobs += viewModelScope.launch {
             repo.observeMyRides(uid).collect { list -> _uiState.update { it.copy(myRides = list) } }
@@ -321,23 +481,42 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    private fun handleIncomingAdminOrders(list: List<FoodOrder>) {
+        if (!adminOrdersBaselineLoaded) {
+            seenAdminOrderIds.addAll(list.map { it.id })
+            adminOrdersBaselineLoaded = true
+        } else {
+            val fresh = list.filter { it.id.isNotBlank() && seenAdminOrderIds.add(it.id) }
+            fresh.forEach { ord ->
+                pushAlert(
+                    title = "New Order ${ord.orderNumber} (₹${ord.totalAmount})",
+                    body = "${ord.customerName} • 📞 ${ord.customerPhone.ifBlank { "No phone" }}\n📍 ${ord.deliveryAddress}",
+                    type = TakeItAlertType.NEW_ORDER
+                )
+            }
+        }
+        _uiState.update { it.copy(allOrders = list) }
+    }
+
     private fun attachAdminStreams(role: AdminRole, assignedRestId: String) {
         adminJobs.forEach { it.cancel() }
         adminJobs.clear()
+        adminOrdersBaselineLoaded = false
+        seenAdminOrderIds.clear()
 
         when (role) {
             AdminRole.RESTAURANT_OWNER -> {
                 if (assignedRestId.isNotBlank()) {
                     adminJobs += viewModelScope.launch {
                         repo.observeOrdersForRestaurant(assignedRestId).collect { list ->
-                            _uiState.update { it.copy(allOrders = list) }
+                            handleIncomingAdminOrders(list)
                         }
                     }
                 }
             }
             AdminRole.DELIVERY_PARTNER -> {
                 adminJobs += viewModelScope.launch {
-                    repo.observeAllOrders().collect { list -> _uiState.update { it.copy(allOrders = list) } }
+                    repo.observeAllOrders().collect { list -> handleIncomingAdminOrders(list) }
                 }
                 adminJobs += viewModelScope.launch {
                     repo.observeAllRides().collect { list -> _uiState.update { it.copy(allRides = list) } }
@@ -351,7 +530,7 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
             }
             AdminRole.MAIN_ADMIN, AdminRole.CO_ADMIN -> {
                 adminJobs += viewModelScope.launch {
-                    repo.observeAllOrders().collect { list -> _uiState.update { it.copy(allOrders = list) } }
+                    repo.observeAllOrders().collect { list -> handleIncomingAdminOrders(list) }
                 }
                 adminJobs += viewModelScope.launch {
                     repo.observeAllRides().collect { list -> _uiState.update { it.copy(allRides = list) } }
@@ -385,6 +564,7 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
         sessionJobs.clear()
         adminJobs.forEach { it.cancel() }
         adminJobs.clear()
+        resetAlertBaselines()
         _uiState.value = TakeItUiState(
             appVariant = initialVariant,
             isInAdminMode = initialVariant == TakeItAppVariant.ADMIN,
@@ -660,6 +840,8 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
         paymentMethod: String,
         paymentStatus: String,
         paymentRef: String,
+        deliveryAddressOverride: String = "",
+        customerPhoneOverride: String = "",
         onOrderCreated: (String) -> Unit
     ) {
         val state = _uiState.value
@@ -675,6 +857,24 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
             showMessage("Orders are temporarily paused by Take It Admin.")
             return
         }
+
+        val resolvedPhone = customerPhoneOverride.trim().ifBlank { state.profile.phone.trim() }
+        val phoneDigits = resolvedPhone.filter { it.isDigit() }
+        if (phoneDigits.length < 10) {
+            showMessage("Please enter a valid 10-digit mobile number before ordering.")
+            return
+        }
+
+        val resolvedAddress = deliveryAddressOverride.trim().ifBlank {
+            listOf(state.profile.activeAddressLabel, state.profile.activeAddressLine)
+                .filter { it.isNotBlank() }
+                .joinToString(" • ")
+        }
+        if (resolvedAddress.length < 6) {
+            showMessage("Please enter your full delivery address before ordering.")
+            return
+        }
+
         val deductWallet = if (paymentMethod == "WALLET") state.cartTotalPayable.toDouble() else 0.0
         if (deductWallet > state.profile.walletBalance) {
             showMessage("Insufficient Wallet balance. Top up or pay via Razorpay / COD.")
@@ -684,8 +884,6 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
         val orderNum = "TK-${Random.nextInt(10000, 99999)}"
         val otp = Random.nextInt(1000, 9999).toString()
         val summary = state.cart.joinToString(", ") { "${it.quantity}x ${it.menuItem.name}" }
-        val deliveryAddr = listOf(state.profile.activeAddressLabel, state.profile.activeAddressLine)
-            .filter { it.isNotBlank() }.joinToString(" • ").ifBlank { state.config.cityName }
 
         val matchedRestaurant = state.restaurants.firstOrNull { it.id == state.cartRestaurantId }
         val order = FoodOrder(
@@ -693,7 +891,7 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
             userId = state.uid,
             customerName = state.profile.name.ifBlank { state.displayName },
             customerEmail = state.email,
-            customerPhone = state.profile.phone,
+            customerPhone = resolvedPhone,
             restaurantId = state.cartRestaurantId,
             restaurantName = state.cartRestaurantName,
             itemsSummary = summary,
@@ -707,7 +905,7 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
             paymentMethod = paymentMethod,
             paymentStatus = paymentStatus,
             paymentRef = paymentRef,
-            deliveryAddress = deliveryAddr,
+            deliveryAddress = resolvedAddress,
             deliveryLat = state.activeLatitude,
             deliveryLng = state.activeLongitude,
             pickupLat = matchedRestaurant?.latitude ?: 28.4744,
@@ -717,9 +915,18 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
         )
 
         viewModelScope.launch {
+            repo.updateMyProfile(
+                phone = resolvedPhone,
+                activeAddressLine = resolvedAddress
+            )
             repo.placeOrder(order, deductWallet)
                 .onSuccess { newOrderId ->
                     clearCart()
+                    pushAlert(
+                        title = "Order $orderNum Confirmed!",
+                        body = "${order.restaurantName} • ₹${order.totalAmount} • Delivering to $resolvedAddress",
+                        type = TakeItAlertType.NEW_ORDER
+                    )
                     showMessage("Order $orderNum placed! Live tracking started.")
                     onOrderCreated(newOrderId)
                 }
@@ -778,7 +985,14 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
     fun saveRestaurant(restaurant: Restaurant) {
         viewModelScope.launch {
             repo.saveRestaurant(restaurant)
-                .onSuccess { showMessage("Restaurant '${restaurant.name}' synced live!") }
+                .onSuccess {
+                    pushAlert(
+                        title = "Restaurant Uploaded Live!",
+                        body = "'${restaurant.name}' is now synced to Samosa Party.",
+                        type = TakeItAlertType.UPLOAD_LIVE
+                    )
+                    showMessage("Restaurant '${restaurant.name}' synced live!")
+                }
                 .onFailure { showMessage(it.localizedMessage ?: "Failed to save restaurant") }
         }
     }
@@ -802,7 +1016,14 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
     fun saveMenuItem(item: MenuItem) {
         viewModelScope.launch {
             repo.saveMenuItem(item)
-                .onSuccess { showMessage("Dish '${item.name}' saved live!") }
+                .onSuccess {
+                    pushAlert(
+                        title = "Dish Uploaded Live!",
+                        body = "'${item.name}' (₹${item.price}) synced to ${item.restaurantName}.",
+                        type = TakeItAlertType.UPLOAD_LIVE
+                    )
+                    showMessage("Dish '${item.name}' saved live!")
+                }
                 .onFailure { showMessage(it.localizedMessage ?: "Failed to save dish") }
         }
     }
@@ -824,7 +1045,14 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
     fun saveCoupon(coupon: PromoCoupon) {
         viewModelScope.launch {
             repo.saveCoupon(coupon)
-                .onSuccess { showMessage("Coupon ${coupon.code.uppercase()} is live!") }
+                .onSuccess {
+                    pushAlert(
+                        title = "Coupon ${coupon.code.uppercase()} Uploaded!",
+                        body = "${coupon.title} is now live for all customers.",
+                        type = TakeItAlertType.OFFER_ALERT
+                    )
+                    showMessage("Coupon ${coupon.code.uppercase()} is live!")
+                }
                 .onFailure { showMessage(it.localizedMessage ?: "Coupon save failed") }
         }
     }
@@ -891,7 +1119,14 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
         }
         viewModelScope.launch {
             repo.saveCategory(category)
-                .onSuccess { showMessage("Category '${category.name}' is live!") }
+                .onSuccess {
+                    pushAlert(
+                        title = "Category Uploaded Live!",
+                        body = "${category.emoji} '${category.name}' added to Samosa Party home.",
+                        type = TakeItAlertType.UPLOAD_LIVE
+                    )
+                    showMessage("Category '${category.name}' is live!")
+                }
                 .onFailure { showMessage(it.localizedMessage ?: "Failed to save category") }
         }
     }
@@ -906,7 +1141,14 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
     fun saveHeroBanner(banner: HeroBannerSlide) {
         viewModelScope.launch {
             repo.saveHeroBanner(banner)
-                .onSuccess { showMessage("Home carousel banner synced live!") }
+                .onSuccess {
+                    pushAlert(
+                        title = "Hero Banner Uploaded!",
+                        body = "'${banner.title.ifBlank { "Carousel Banner" }}' is now live on home screen.",
+                        type = TakeItAlertType.UPLOAD_LIVE
+                    )
+                    showMessage("Home carousel banner synced live!")
+                }
                 .onFailure { showMessage(it.localizedMessage ?: "Failed to save banner") }
         }
     }
@@ -1052,6 +1294,11 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
             _uiState.update { it.copy(isUploadingPhoto = false) }
             result.onSuccess { url ->
                 _uiState.update { it.copy(lastPhotoUploadError = null) }
+                pushAlert(
+                    title = "Photo Uploaded!",
+                    body = "Image synced to cloud and ready to publish.",
+                    type = TakeItAlertType.UPLOAD_LIVE
+                )
                 showMessage("Photo uploaded to Cloud!")
                 onUploaded(url)
             }.onFailure { err ->

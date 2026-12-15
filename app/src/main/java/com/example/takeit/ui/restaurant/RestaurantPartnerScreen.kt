@@ -1,5 +1,7 @@
 package com.example.takeit.ui.restaurant
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +28,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -232,7 +235,92 @@ fun RestaurantPartnerRoot(
                                         Text("₹${order.totalAmount}", color = AdminEmerald, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
                                     }
                                     Text(order.itemsSummary, color = AdminInk, style = MaterialTheme.typography.bodySmall)
-                                    Text("Customer: ${order.customerName} • ${order.deliveryAddress}", color = AdminMuted, style = MaterialTheme.typography.labelSmall)
+                                    val partnerContext = LocalContext.current
+                                    Surface(
+                                        color = AdminCard,
+                                        shape = RoundedCornerShape(12.dp),
+                                        border = BorderStroke(1.dp, AdminBorder),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        order.customerName.ifBlank { "Customer" },
+                                                        color = AdminInk,
+                                                        fontWeight = FontWeight.Bold,
+                                                        style = MaterialTheme.typography.labelMedium
+                                                    )
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Rounded.Phone,
+                                                            contentDescription = null,
+                                                            tint = AdminEmerald,
+                                                            modifier = Modifier.size(13.dp)
+                                                        )
+                                                        Text(
+                                                            order.customerPhone.ifBlank { "Mobile not provided" },
+                                                            color = AdminEmerald,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            style = MaterialTheme.typography.labelMedium
+                                                        )
+                                                    }
+                                                }
+                                                if (order.customerPhone.isNotBlank()) {
+                                                    FilledTonalIconButton(
+                                                        onClick = {
+                                                            runCatching {
+                                                                val dialIntent = Intent(
+                                                                    Intent.ACTION_DIAL,
+                                                                    Uri.parse("tel:${order.customerPhone}")
+                                                                )
+                                                                partnerContext.startActivity(dialIntent)
+                                                            }
+                                                        },
+                                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                                            containerColor = AdminEmerald.copy(alpha = 0.2f),
+                                                            contentColor = AdminEmerald
+                                                        ),
+                                                        modifier = Modifier.size(38.dp)
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Rounded.Call,
+                                                            contentDescription = "Call customer",
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Row(
+                                                verticalAlignment = Alignment.Top,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Rounded.LocationOn,
+                                                    contentDescription = null,
+                                                    tint = AdminGold,
+                                                    modifier = Modifier
+                                                        .size(15.dp)
+                                                        .padding(top = 1.dp)
+                                                )
+                                                Text(
+                                                    order.deliveryAddress.ifBlank { "Delivery address not provided" },
+                                                    color = AdminMuted,
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                            }
+                                        }
+                                    }
                                     if (order.status !in listOf("DELIVERED", "CANCELLED", "REFUNDED")) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                             when (order.status) {

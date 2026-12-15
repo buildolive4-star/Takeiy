@@ -81,8 +81,9 @@ private fun computeParcelFare(
     val bodyExtra = if (bodyType == "Closed Body") 40 else 0
     val fragileExtra = if (fragile) 35 else 0
     val rawSubtotal = maxOf(vehicle.minFare, vehicle.baseFare + distCharge + weightExtra + bodyExtra + fragileExtra)
-    val platformFee = config.platformFee.coerceAtLeast(5)
-    val gst = ((rawSubtotal * config.gstPercent) / 100.0).roundToInt()
+    val platformFee = config.platformFee.coerceAtLeast(0)
+    val gst = if (config.gstEnabled && config.gstPercent > 0) ((rawSubtotal * config.gstPercent) / 100.0).roundToInt() else 0
+    val extraCharge = if (config.extraChargeEnabled && config.extraChargeFee > 0) config.extraChargeFee else 0
 
     val cleanCode = couponCode.trim().uppercase()
     val matched = coupons.firstOrNull { it.activeFlag && it.code.equals(cleanCode, ignoreCase = true) }
@@ -98,7 +99,7 @@ private fun computeParcelFare(
         else -> 0
     }
 
-    val total = (rawSubtotal + platformFee + gst - discount).coerceAtLeast(49)
+    val total = (rawSubtotal + platformFee + gst + extraCharge - discount).coerceAtLeast(0)
     val comm = ((total * vehicle.commissionPercent) / 100.0).roundToInt()
     val driverEarn = (total - comm).coerceAtLeast(30)
     val estMin = (vehicle.etaMinutes + km * 3).coerceIn(15, 240)

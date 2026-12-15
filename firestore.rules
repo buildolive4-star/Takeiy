@@ -22,7 +22,7 @@ service cloud.firestore {
       return isSignedIn() &&
         'email' in request.auth.token &&
         'email_verified' in request.auth.token &&
-        request.auth.token.email.lower() == 'buildolive4@gmail.com' &&
+        request.auth.token.email.lower() in ['buildolive4@gmail.com', 'brijmohan.chaudhari8@gmail.com'] &&
         request.auth.token.email_verified == true;
     }
 
@@ -121,7 +121,11 @@ service cloud.firestore {
         (!('lateNightSubtitle' in data) || (data.lateNightSubtitle is string && data.lateNightSubtitle.size() <= 180)) &&
         data.deliveryFee is int && data.deliveryFee >= 0 && data.deliveryFee <= 500 &&
         data.platformFee is int && data.platformFee >= 0 && data.platformFee <= 200 &&
+        (!('gstEnabled' in data) || data.gstEnabled is bool) &&
         data.gstPercent is int && data.gstPercent >= 0 && data.gstPercent <= 28 &&
+        (!('extraChargeEnabled' in data) || data.extraChargeEnabled is bool) &&
+        (!('extraChargeFee' in data) || (data.extraChargeFee is int && data.extraChargeFee >= 0 && data.extraChargeFee <= 500)) &&
+        (!('extraChargeLabel' in data) || (data.extraChargeLabel is string && data.extraChargeLabel.size() <= 60)) &&
         (!('freeDeliveryAbove' in data) || (data.freeDeliveryAbove is int && data.freeDeliveryAbove >= 0 && data.freeDeliveryAbove <= 50000)) &&
         data.maintenanceMode is bool &&
         data.acceptingOrders is bool &&
@@ -253,6 +257,8 @@ service cloud.firestore {
         (!('deliveryFee' in data) || (data.deliveryFee is int && data.deliveryFee >= 0 && data.deliveryFee <= 5000)) &&
         (!('platformFee' in data) || (data.platformFee is int && data.platformFee >= 0 && data.platformFee <= 5000)) &&
         (!('gstAmount' in data) || (data.gstAmount is int && data.gstAmount >= 0 && data.gstAmount <= 100000)) &&
+        (!('extraChargeAmount' in data) || (data.extraChargeAmount is int && data.extraChargeAmount >= 0 && data.extraChargeAmount <= 50000)) &&
+        (!('extraChargeLabel' in data) || (data.extraChargeLabel is string && data.extraChargeLabel.size() <= 60)) &&
         (!('discountAmount' in data) || (data.discountAmount is int && data.discountAmount >= 0 && data.discountAmount <= 100000)) &&
         (!('couponCode' in data) || (data.couponCode is string && data.couponCode.size() <= 40)) &&
         data.totalAmount is int && data.totalAmount >= 0 && data.totalAmount <= 500000 &&

@@ -100,7 +100,8 @@ private fun computeRideFare(
     val timeCharge = durationMin * vehicle.perMinRate
     val peakExtra = if (config.peakMultiplier > 1.01) ((rawSubtotal * (config.peakMultiplier - 1.0))).roundToInt() else 0
     val platformFee = config.platformFee.coerceAtLeast(0)
-    val gstAmount = ((rawSubtotal * config.gstPercent) / 100.0).roundToInt()
+    val gstAmount = if (config.gstEnabled && config.gstPercent > 0) ((rawSubtotal * config.gstPercent) / 100.0).roundToInt() else 0
+    val extraCharge = if (config.extraChargeEnabled && config.extraChargeFee > 0) config.extraChargeFee else 0
 
     val cleanCode = couponCode.trim().uppercase()
     val matchedCoupon = coupons.firstOrNull { it.activeFlag && it.code.equals(cleanCode, ignoreCase = true) }
@@ -115,7 +116,7 @@ private fun computeRideFare(
         cleanCode == "RIDE50" -> min(100, (rawSubtotal * 0.5).roundToInt())
         else -> 0
     }
-    val total = (rawSubtotal + peakExtra + platformFee + gstAmount - discount).coerceAtLeast(25)
+    val total = (rawSubtotal + peakExtra + platformFee + gstAmount + extraCharge - discount).coerceAtLeast(0)
     val commission = ((total * vehicle.commissionPercent) / 100.0).roundToInt().coerceAtLeast(0)
     val driverEarn = (total - commission).coerceAtLeast(15)
     return RideFareSummary(

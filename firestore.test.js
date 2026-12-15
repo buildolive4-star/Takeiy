@@ -9,6 +9,7 @@ const {
 const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
 const DB_ID = "ai-studio-android-takeit-078b58a0-a9d9-4953-b395-099ee3d666f2";
 const MAIN_ADMIN_EMAIL = "buildolive4@gmail.com";
+const SECOND_MAIN_ADMIN_EMAIL = "brijmohan.chaudhari8@gmail.com";
 const CO_ADMIN_EMAIL = "manager@takeit.app";
 
 let testEnv;
@@ -83,6 +84,27 @@ describe("Take It Food Delivery & Full-Control Admin Rules", () => {
     }));
     await assertFails(customer.collection("takeit_co_admins").get());
     await assertFails(customer.collection("takeit_co_admins").doc(CO_ADMIN_EMAIL).get());
+
+    // Second Main Admin (brijmohan.chaudhari8@gmail.com) also has full Main Admin privileges
+    const secondMainAdmin = dbFor("admin-2", SECOND_MAIN_ADMIN_EMAIL, true);
+    await assertSucceeds(secondMainAdmin.collection("takeit_co_admins").get());
+    await assertSucceeds(
+      secondMainAdmin.collection("takeit_config").doc("live").set({
+        appName: "Samosa Party",
+        cityName: "Greater Noida",
+        deliveryFee: 20,
+        platformFee: 0,
+        gstEnabled: false,
+        gstPercent: 0,
+        extraChargeEnabled: true,
+        extraChargeFee: 10,
+        extraChargeLabel: "Packaging Charge",
+        freeDeliveryAbove: 299,
+        maintenanceMode: false,
+        acceptingOrders: true,
+        updatedAt: nowTs(),
+      })
+    );
   });
 
   it("enforces granular Co-Admin permissions vs Customer restrictions on restaurants & coupons", async () => {

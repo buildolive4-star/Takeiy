@@ -10,6 +10,11 @@ import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.IgnoreExtraProperties
 
 const val MAIN_ADMIN_EMAIL = "buildolive4@gmail.com"
+const val SECOND_MAIN_ADMIN_EMAIL = "brijmohan.chaudhari8@gmail.com"
+val MAIN_ADMIN_EMAILS = setOf(MAIN_ADMIN_EMAIL, SECOND_MAIN_ADMIN_EMAIL)
+
+fun isMainAdminEmail(email: String?): Boolean =
+    email?.trim()?.lowercase() in MAIN_ADMIN_EMAILS
 
 const val STAFF_ROLE_CO_ADMIN = "CO_ADMIN"
 const val STAFF_ROLE_RESTAURANT_OWNER = "RESTAURANT_OWNER"
@@ -206,8 +211,12 @@ data class TakeItAppConfig(
     val lateNightTitle: String = "Midnight Samosa & Chai?",
     val lateNightSubtitle: String = "Piping hot snacks & meals till 3 AM",
     val deliveryFee: Int = 20,
-    val platformFee: Int = 5,
-    val gstPercent: Int = 5,
+    val platformFee: Int = 0,
+    val gstEnabled: Boolean = false,
+    val gstPercent: Int = 0,
+    val extraChargeEnabled: Boolean = false,
+    val extraChargeFee: Int = 0,
+    val extraChargeLabel: String = "Extra Charge",
     val freeDeliveryAbove: Int = 299,
     val maintenanceMode: Boolean = false,
     val acceptingOrders: Boolean = true,
@@ -329,9 +338,11 @@ data class FoodOrder(
     val restaurantName: String = "",
     val itemsSummary: String = "",
     val itemTotal: Int = 0,
-    val deliveryFee: Int = 20,
-    val platformFee: Int = 5,
+    val deliveryFee: Int = 0,
+    val platformFee: Int = 0,
     val gstAmount: Int = 0,
+    val extraChargeAmount: Int = 0,
+    val extraChargeLabel: String = "",
     val discountAmount: Int = 0,
     val couponCode: String = "",
     val totalAmount: Int = 0,

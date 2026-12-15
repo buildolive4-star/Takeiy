@@ -404,7 +404,7 @@ fun TakeItFoodAuthScreen(
     }
 
     val subtitleText = when (variant) {
-        TakeItAppVariant.ADMIN -> "Main Admin ($MAIN_ADMIN_EMAIL), Co-Admins & Restaurant Owners"
+        TakeItAppVariant.ADMIN -> "Main Admins, Co-Admins & Restaurant Owners"
         TakeItAppVariant.DELIVERY -> "Food, RideX & MoveX jobs • Live Leaflet GPS, OTP & KYC"
         TakeItAppVariant.RIDE -> "Rapido-fast Bike, Auto & Cab rides at lowest fares"
         TakeItAppVariant.TRANSPORT -> "Send parcels, boxes & mini-truck cargo safely with live OTP"

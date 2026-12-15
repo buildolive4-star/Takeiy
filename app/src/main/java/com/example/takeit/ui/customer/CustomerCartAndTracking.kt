@@ -1,7 +1,12 @@
 package com.example.takeit.ui.customer
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -60,6 +65,7 @@ import com.example.takeit.ui.components.TakeIt3DBackdrop
 import com.example.takeit.ui.components.TakeIt3DButton
 import com.example.takeit.ui.components.TakeIt3DCard
 import com.example.takeit.ui.components.TakeIt3DIconOrb
+import com.example.takeit.ui.components.autofetchCurrentAddress
 import com.example.takeit.ui.components.darken3D
 import com.example.takeit.ui.components.lighten3D
 import com.example.takeit.viewmodel.TakeItUiState
@@ -97,6 +103,38 @@ fun CustomerCartScreen(
         )
     }
     var showValidationError by remember { mutableStateOf(false) }
+    var isAutoFetchingGps by remember { mutableStateOf(false) }
+
+    fun runCheckoutAutoFetch() {
+        isAutoFetchingGps = true
+        autofetchCurrentAddress(
+            context = context,
+            scope = scope,
+            onSuccess = { _, _, _, _, fullAddr, _ ->
+                isAutoFetchingGps = false
+                if (fullAddr.isNotBlank()) {
+                    checkoutAddress = fullAddr
+                    onShowMessage("GPS address auto-fetched!")
+                }
+            },
+            onError = { err ->
+                isAutoFetchingGps = false
+                onShowMessage(err)
+            }
+        )
+    }
+
+    val checkoutLocationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { perms ->
+        val granted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            runCheckoutAutoFetch()
+        } else {
+            onShowMessage("Location permission denied. Enter address manually or pick from Saved Addresses.")
+        }
+    }
 
     LaunchedEffect(uiState.profile.phone) {
         if (checkoutPhone.isBlank() && uiState.profile.phone.isNotBlank()) {
@@ -471,6 +509,72 @@ fun CustomerCartScreen(
                                         .testTag("checkout_address_input")
                                 )
 
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    TakeIt3DButton(
+                                        onClick = {
+                                            val fineOk = ContextCompat.checkSelfPermission(
+                                                context,
+                                                Manifest.permission.ACCESS_FINE_LOCATION
+                                            ) == PackageManager.PERMISSION_GRANTED
+                                            val coarseOk = ContextCompat.checkSelfPermission(
+                                                context,
+                                                Manifest.permission.ACCESS_COARSE_LOCATION
+                                            ) == PackageManager.PERMISSION_GRANTED
+                                            if (fineOk || coarseOk) {
+                                                runCheckoutAutoFetch()
+                                            } else {
+                                                checkoutLocationLauncher.launch(
+                                                    arrayOf(
+                                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                                    )
+                                                )
+                                            }
+                                        },
+                                        enabled = !isAutoFetchingGps,
+                                        containerColor = SamosaChutney,
+                                        depthColor = SamosaChutney.darken3D(0.35f),
+                                        contentColor = Color.White,
+                                        cornerRadius = 14.dp,
+                                        depth = 3.dp,
+                                        height = 44.dp,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("checkout_autofetch_gps_btn")
+                                    ) {
+                                        if (isAutoFetchingGps) {
+                                            CircularProgressIndicator(
+                                                color = Color.White,
+                                                strokeWidth = 2.dp,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Fetching GPS...", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                                        } else {
+                                            Icon(Icons.Rounded.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Auto-Fetch GPS", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                                        }
+                                    }
+
+                                    OutlinedButton(
+                                        onClick = onOpenAddresses,
+                                        shape = RoundedCornerShape(14.dp),
+                                        border = BorderStroke(1.dp, SamosaBorderWarm),
+                                        modifier = Modifier
+                                            .height(44.dp)
+                                            .testTag("checkout_open_saved_addresses_btn")
+                                    ) {
+                                        Icon(Icons.Rounded.Map, contentDescription = null, tint = SamosaCrimson, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Map / Saved", color = SamosaEspresso, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
+                                }
+
                                 if (uiState.addresses.isNotEmpty()) {
                                     LazyRow(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -489,7 +593,7 @@ fun CustomerCartScreen(
                                                     }
                                                 },
                                                 label = { Text(saved.label, fontWeight = FontWeight.Bold) },
-                                                leadingIcon = { Icon(Icons.Rounded.MyLocation, null, modifier = Modifier.size(15.dp)) }
+                                                leadingIcon = { Icon(Icons.Rounded.Place, null, modifier = Modifier.size(15.dp)) }
                                             )
                                         }
                                     }
@@ -663,8 +767,18 @@ fun CustomerCartScreen(
                                     if (uiState.calculatedDeliveryFee == 0) "FREE" else "₹${uiState.calculatedDeliveryFee}",
                                     valueColor = if (uiState.calculatedDeliveryFee == 0) SamosaChutney else SamosaEspresso
                                 )
-                                BillRow("Platform Fee", "₹${uiState.calculatedPlatformFee}")
-                                BillRow("GST & Taxes (${uiState.config.gstPercent}%)", "₹${uiState.calculatedGst}")
+                                if (uiState.calculatedPlatformFee > 0) {
+                                    BillRow("Platform Fee", "₹${uiState.calculatedPlatformFee}")
+                                }
+                                if (uiState.calculatedGst > 0) {
+                                    BillRow("GST (${uiState.config.gstPercent}%)", "₹${uiState.calculatedGst}")
+                                }
+                                if (uiState.calculatedExtraCharge > 0) {
+                                    BillRow(
+                                        uiState.config.extraChargeLabel.ifBlank { "Extra Charge" },
+                                        "₹${uiState.calculatedExtraCharge}"
+                                    )
+                                }
                                 if (uiState.calculatedDiscount > 0) {
                                     BillRow("Coupon Discount", "- ₹${uiState.calculatedDiscount}", valueColor = SamosaChutney)
                                 }

@@ -94,7 +94,7 @@ data class TakeItUiState(
 ) {
     val currentCustomerScreen: CustomerScreen get() = customerBackStack.lastOrNull() ?: CustomerScreen.MainTabs
     val unreadNotificationCount: Int get() = notifications.count { it.unread }
-    val isMainAdmin: Boolean get() = email.trim().equals(MAIN_ADMIN_EMAIL, ignoreCase = true)
+    val isMainAdmin: Boolean get() = isMainAdminEmail(email)
     val isRestaurantOwner: Boolean
         get() = adminRole == AdminRole.RESTAURANT_OWNER ||
             activeCoAdmin?.roleType?.equals(STAFF_ROLE_RESTAURANT_OWNER, ignoreCase = true) == true
@@ -136,8 +136,11 @@ data class TakeItUiState(
             else -> config.deliveryFee
         }
 
-    val calculatedPlatformFee: Int get() = if (cart.isEmpty()) 0 else config.platformFee
-    val calculatedGst: Int get() = if (cart.isEmpty()) 0 else ((cartItemTotal * config.gstPercent) / 100.0).roundToInt()
+    val calculatedPlatformFee: Int get() = if (cart.isEmpty()) 0 else config.platformFee.coerceAtLeast(0)
+    val calculatedGst: Int
+        get() = if (cart.isEmpty() || !config.gstEnabled || config.gstPercent <= 0) 0 else ((cartItemTotal * config.gstPercent) / 100.0).roundToInt()
+    val calculatedExtraCharge: Int
+        get() = if (cart.isEmpty() || !config.extraChargeEnabled || config.extraChargeFee <= 0) 0 else config.extraChargeFee.coerceAtLeast(0)
 
     val calculatedDiscount: Int
         get() {
@@ -152,7 +155,7 @@ data class TakeItUiState(
         }
 
     val cartTotalPayable: Int
-        get() = (cartItemTotal + calculatedDeliveryFee + calculatedPlatformFee + calculatedGst - calculatedDiscount).coerceAtLeast(0)
+        get() = (cartItemTotal + calculatedDeliveryFee + calculatedPlatformFee + calculatedGst + calculatedExtraCharge - calculatedDiscount).coerceAtLeast(0)
 }
 
 class TakeItViewModel(application: Application) : AndroidViewModel(application) {
@@ -267,7 +270,7 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
         TakeItAlertNotifier.ensureChannels(getApplication())
 
         val cleanEmail = email.trim().lowercase()
-        val isMain = cleanEmail == MAIN_ADMIN_EMAIL
+        val isMain = isMainAdminEmail(cleanEmail)
 
         _uiState.update {
             it.copy(
@@ -654,7 +657,7 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
     fun verifyCoAdminPasscode(passcodeInput: String) {
         val state = _uiState.value
         val email = state.email.trim().lowercase()
-        if (email == MAIN_ADMIN_EMAIL) {
+        if (isMainAdminEmail(email)) {
             _uiState.update { it.copy(coAdminPasscodeVerified = true, coAdminAuthError = null) }
             attachAdminStreams(AdminRole.MAIN_ADMIN, "")
             return
@@ -668,7 +671,7 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
                     _uiState.update {
                         it.copy(
                             isCheckingCoAdmin = false,
-                            coAdminAuthError = "Access denied. Only Main Admin ($MAIN_ADMIN_EMAIL) or registered Partners/Staff can enter."
+                            coAdminAuthError = "Access denied. Only Main Admins or registered Partners/Staff can enter."
                         )
                     }
                 }
@@ -684,7 +687,7 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
                     _uiState.update {
                         it.copy(
                             isCheckingCoAdmin = false,
-                            coAdminAuthError = "Incorrect password. Ask Admin ($MAIN_ADMIN_EMAIL) or your Co-Admin for your passcode."
+                            coAdminAuthError = "Incorrect password. Ask Main Admin or your Co-Admin for your passcode."
                         )
                     }
                 }
@@ -899,6 +902,8 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
             deliveryFee = state.calculatedDeliveryFee,
             platformFee = state.calculatedPlatformFee,
             gstAmount = state.calculatedGst,
+            extraChargeAmount = state.calculatedExtraCharge,
+            extraChargeLabel = if (state.calculatedExtraCharge > 0) state.config.extraChargeLabel else "",
             discountAmount = state.calculatedDiscount,
             couponCode = state.appliedCoupon?.code.orEmpty(),
             totalAmount = state.cartTotalPayable,
@@ -1166,7 +1171,7 @@ class TakeItViewModel(application: Application) : AndroidViewModel(application) 
         val allowed = state.isMainAdmin ||
             (state.canManageStaff && (role == STAFF_ROLE_RESTAURANT_OWNER || role == STAFF_ROLE_DELIVERY_PARTNER))
         if (!allowed) {
-            showMessage("Only Main Admin ($MAIN_ADMIN_EMAIL) can manage Co-Admins. Co-Admins can add Restaurant Owners & Delivery Partners.")
+            showMessage("Only Main Admins can manage Co-Admins. Co-Admins can add Restaurant Owners & Delivery Partners.")
             return
         }
         viewModelScope.launch {

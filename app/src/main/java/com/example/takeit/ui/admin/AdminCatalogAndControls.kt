@@ -1889,7 +1889,11 @@ fun AdminSettingsTab(
     var nightSub by remember(cfg.lateNightSubtitle) { mutableStateOf(cfg.lateNightSubtitle) }
     var deliveryFee by remember(cfg.deliveryFee) { mutableStateOf(cfg.deliveryFee.toString()) }
     var platformFee by remember(cfg.platformFee) { mutableStateOf(cfg.platformFee.toString()) }
+    var gstEnabled by remember(cfg.gstEnabled) { mutableStateOf(cfg.gstEnabled) }
     var gstPercent by remember(cfg.gstPercent) { mutableStateOf(cfg.gstPercent.toString()) }
+    var extraChargeEnabled by remember(cfg.extraChargeEnabled) { mutableStateOf(cfg.extraChargeEnabled) }
+    var extraChargeFee by remember(cfg.extraChargeFee) { mutableStateOf(cfg.extraChargeFee.toString()) }
+    var extraChargeLabel by remember(cfg.extraChargeLabel) { mutableStateOf(cfg.extraChargeLabel) }
     var freeAbove by remember(cfg.freeDeliveryAbove) { mutableStateOf(cfg.freeDeliveryAbove.toString()) }
     var announcement by remember(cfg.announcementText) { mutableStateOf(cfg.announcementText) }
     var supportPhone by remember(cfg.supportPhone) { mutableStateOf(cfg.supportPhone) }
@@ -2038,20 +2042,78 @@ fun AdminSettingsTab(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Fees, Taxes & Coupons", color = AdminGold, fontWeight = FontWeight.ExtraBold)
+                        Text("Fees, GST & Extra Charges Control", color = AdminGold, fontWeight = FontWeight.ExtraBold)
                         if (uiState.canManageCoupons) {
                             TextButton(onClick = { viewModel.selectAdminTab(AdminTab.OFFERS) }) {
                                 Text("Manage Coupons (${uiState.coupons.size}) →", color = AdminCyan, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
+                    Text(
+                        "Turn OFF GST or Extra Charges (or set any fee to ₹0) to remove it completely from customer checkout.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AdminMuted
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = deliveryFee, onValueChange = { deliveryFee = it.filter(Char::isDigit) }, label = { Text("Delivery Fee ₹") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                        OutlinedTextField(value = platformFee, onValueChange = { platformFee = it.filter(Char::isDigit) }, label = { Text("Platform Fee ₹") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = deliveryFee, onValueChange = { deliveryFee = it.filter(Char::isDigit) }, label = { Text("Delivery Fee ₹") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f).testTag("admin_delivery_fee_input"))
+                        OutlinedTextField(value = platformFee, onValueChange = { platformFee = it.filter(Char::isDigit) }, label = { Text("Platform Fee ₹") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f).testTag("admin_platform_fee_input"))
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = gstPercent, onValueChange = { gstPercent = it.filter(Char::isDigit) }, label = { Text("GST %") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                        OutlinedTextField(value = freeAbove, onValueChange = { freeAbove = it.filter(Char::isDigit) }, label = { Text("Free Deliv Above ₹") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = freeAbove, onValueChange = { freeAbove = it.filter(Char::isDigit) }, label = { Text("Free Delivery Above ₹ (0 = Never Free)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = AdminCard,
+                        border = BorderStroke(1.dp, if (gstEnabled) AdminGold.copy(alpha = 0.55f) else AdminBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PermissionRow("Enable GST on Checkout", gstEnabled) { gstEnabled = it }
+                            if (gstEnabled) {
+                                OutlinedTextField(
+                                    value = gstPercent,
+                                    onValueChange = { gstPercent = it.filter(Char::isDigit) },
+                                    label = { Text("GST Rate % (0 - 28%)") },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.fillMaxWidth().testTag("admin_gst_percent_input")
+                                )
+                            } else {
+                                Text("GST is OFF (₹0 charged to customers)", style = MaterialTheme.typography.labelSmall, color = AdminEmerald)
+                            }
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = AdminCard,
+                        border = BorderStroke(1.dp, if (extraChargeEnabled) AdminGold.copy(alpha = 0.55f) else AdminBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PermissionRow("Enable Extra / Packaging Fee", extraChargeEnabled) { extraChargeEnabled = it }
+                            if (extraChargeEnabled) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedTextField(
+                                        value = extraChargeLabel,
+                                        onValueChange = { extraChargeLabel = it },
+                                        label = { Text("Charge Label") },
+                                        placeholder = { Text("Packaging / Handling") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1.3f).testTag("admin_extra_charge_label_input")
+                                    )
+                                    OutlinedTextField(
+                                        value = extraChargeFee,
+                                        onValueChange = { extraChargeFee = it.filter(Char::isDigit) },
+                                        label = { Text("Amount ₹") },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        modifier = Modifier.weight(0.9f).testTag("admin_extra_charge_fee_input")
+                                    )
+                                }
+                            } else {
+                                Text("Extra Charge is OFF (₹0 charged to customers)", style = MaterialTheme.typography.labelSmall, color = AdminEmerald)
+                            }
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(value = waitingChargePerMin, onValueChange = { waitingChargePerMin = it.filter(Char::isDigit) }, label = { Text("Waiting ₹/min") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
@@ -2098,10 +2160,14 @@ fun AdminSettingsTab(
                             heroBannerCode = heroCode.trim().uppercase(),
                             lateNightTitle = nightTitle.trim(),
                             lateNightSubtitle = nightSub.trim(),
-                            deliveryFee = deliveryFee.toIntOrNull() ?: 20,
-                            platformFee = platformFee.toIntOrNull() ?: 5,
-                            gstPercent = gstPercent.toIntOrNull() ?: 5,
-                            freeDeliveryAbove = freeAbove.toIntOrNull() ?: 299,
+                            deliveryFee = deliveryFee.toIntOrNull() ?: 0,
+                            platformFee = platformFee.toIntOrNull() ?: 0,
+                            gstEnabled = gstEnabled,
+                            gstPercent = (gstPercent.toIntOrNull() ?: 0).coerceIn(0, 28),
+                            extraChargeEnabled = extraChargeEnabled,
+                            extraChargeFee = (extraChargeFee.toIntOrNull() ?: 0).coerceIn(0, 500),
+                            extraChargeLabel = extraChargeLabel.trim().ifBlank { "Extra Charge" },
+                            freeDeliveryAbove = freeAbove.toIntOrNull() ?: 0,
                             supportPhone = supportPhone.trim(),
                             supportEmail = supportEmail.trim(),
                             supportWhatsapp = supportWhatsapp.trim(),

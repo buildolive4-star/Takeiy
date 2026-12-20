@@ -7,4 +7,7 @@
     <string name="change_location">Change</string>
     <string name="explore_services">Explore Party Cravings</string>
     <string name="switch_your_mode">ADMIN COMMAND CENTER</string>
+    <string name="upi_qr_title">Scan &amp; Pay via UPI QR</string>
+    <string name="upi_qr_content_desc">UPI QR code for Brijmohan Chaudhari brijmohan.chaudhari8@okaxis</string>
+    <string name="upi_qr_verify_hint">Pay using GPay, PhonePe, Paytm or any UPI app, then tap \"I Have Paid\" below.</string>
 </resources>

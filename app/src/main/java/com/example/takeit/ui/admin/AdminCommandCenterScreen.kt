@@ -1430,6 +1430,14 @@ private fun AdminOrderCard(
                         Text("Pay: ${order.paymentMethod} (${order.paymentStatus})", style = MaterialTheme.typography.labelSmall, color = AdminCyan)
                         Text("OTP: ${order.otp}", style = MaterialTheme.typography.labelSmall, color = AdminGold, fontWeight = FontWeight.ExtraBold)
                     }
+                    if (order.paymentMethod == "UPI" && order.paymentRef.isNotBlank()) {
+                        Text(
+                            "UPI Ref / UTR: ${order.paymentRef}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AdminGold,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     if (order.riderName.isNotBlank() && order.riderName != "Assigning Rider...") {
                         Text(
                             "Rider: ${order.riderName} • ${order.riderVehicle} • ${order.riderPhone} (${order.etaMinutes} min)",

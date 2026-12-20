@@ -61,10 +61,13 @@ import com.example.network.TakeItPaymentGateway
 import com.example.takeit.model.*
 import com.example.takeit.theme.*
 import com.example.takeit.ui.components.LeafletTrackingMap
+import com.example.takeit.ui.components.TAKEIT_UPI_ID
 import com.example.takeit.ui.components.TakeIt3DBackdrop
 import com.example.takeit.ui.components.TakeIt3DButton
 import com.example.takeit.ui.components.TakeIt3DCard
 import com.example.takeit.ui.components.TakeIt3DIconOrb
+import com.example.takeit.ui.components.UpiQrConfirmDialog
+import com.example.takeit.ui.components.UpiQrInlineCard
 import com.example.takeit.ui.components.autofetchCurrentAddress
 import com.example.takeit.ui.components.darken3D
 import com.example.takeit.ui.components.lighten3D
@@ -89,8 +92,9 @@ fun CustomerCartScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
 
-    var selectedMethod by remember { mutableStateOf("RAZORPAY") } // RAZORPAY, WALLET, COD
+    var selectedMethod by remember { mutableStateOf("RAZORPAY") } // RAZORPAY, UPI, WALLET, COD
     var showCouponSheet by remember { mutableStateOf(false) }
+    var showUpiQrDialog by remember { mutableStateOf(false) }
     var pendingOrderRef by remember { mutableStateOf<String?>(null) }
     var isVerifyingPayment by remember { mutableStateOf(false) }
 
@@ -213,6 +217,9 @@ fun CustomerCartScreen(
                         onShowMessage("Could not open browser for Razorpay Checkout.")
                     }
                 }
+                "UPI" -> {
+                    showUpiQrDialog = true
+                }
                 "WALLET" -> onPlaceOrder(
                     "WALLET",
                     "PAID",
@@ -279,6 +286,7 @@ fun CustomerCartScreen(
                             Text(
                                 text = when (selectedMethod) {
                                     "RAZORPAY" -> "via Razorpay UPI/Card"
+                                    "UPI" -> "via UPI QR ($TAKEIT_UPI_ID)"
                                     "WALLET" -> "via Samosa Party Wallet"
                                     else -> "Cash on Delivery"
                                 },
@@ -304,6 +312,7 @@ fun CustomerCartScreen(
                             Text(
                                 text = when (selectedMethod) {
                                     "RAZORPAY" -> "Pay ₹${uiState.cartTotalPayable} →"
+                                    "UPI" -> "Scan QR ₹${uiState.cartTotalPayable} →"
                                     "WALLET" -> "Pay Wallet ₹${uiState.cartTotalPayable} →"
                                     else -> "Place Order ₹${uiState.cartTotalPayable} →"
                                 },
@@ -719,6 +728,7 @@ fun CustomerCartScreen(
                             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("Choose Payment Method", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = SamosaEspresso)
                                 val methods = listOf(
+                                    Triple("UPI", "Scan & Pay via UPI QR (GPay / PhonePe)", "UPI ID: $TAKEIT_UPI_ID • Brijmohan Chaudhari"),
                                     Triple("RAZORPAY", "UPI / Cards / NetBanking (Razorpay Chrome)", "Instant verified online payment via jaiambey.shop"),
                                     Triple("WALLET", "Samosa Party Wallet (Balance: ₹${uiState.profile.walletBalance.toInt()})", "Pay instantly with zero checkout wait"),
                                     Triple("COD", "Cash on Delivery", "Pay cash or UPI to delivery partner at doorstep")
@@ -732,7 +742,9 @@ fun CustomerCartScreen(
                                         cornerRadius = 15.dp,
                                         depth = if (selected) 4.dp else 2.dp,
                                         onClick = { selectedMethod = code },
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("payment_method_${code.lowercase()}")
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(12.dp),
@@ -746,6 +758,13 @@ fun CustomerCartScreen(
                                             }
                                         }
                                     }
+                                }
+                                if (selectedMethod == "UPI") {
+                                    UpiQrInlineCard(
+                                        amount = uiState.cartTotalPayable,
+                                        orderNote = "Samosa Party - ${uiState.cartRestaurantName}",
+                                        onShowMessage = onShowMessage
+                                    )
                                 }
                             }
                         }
@@ -864,6 +883,7 @@ fun CustomerCartScreen(
                             Text(
                                 when (selectedMethod) {
                                     "RAZORPAY" -> "Proceed to Pay ₹${uiState.cartTotalPayable} →"
+                                    "UPI" -> "Scan QR & Confirm ₹${uiState.cartTotalPayable} →"
                                     "WALLET" -> "Pay ₹${uiState.cartTotalPayable} via Wallet →"
                                     else -> "Place COD Order ₹${uiState.cartTotalPayable} →"
                                 },
@@ -876,6 +896,26 @@ fun CustomerCartScreen(
                 }
             }
         }
+    }
+
+    if (showUpiQrDialog) {
+        UpiQrConfirmDialog(
+            amount = uiState.cartTotalPayable,
+            orderNote = "Samosa Party - ${uiState.cartRestaurantName}",
+            onDismiss = { showUpiQrDialog = false },
+            onConfirmPaid = { utrRef ->
+                showUpiQrDialog = false
+                onPlaceOrder(
+                    "UPI",
+                    "PENDING",
+                    utrRef,
+                    checkoutAddress.trim(),
+                    checkoutPhone.trim(),
+                    onOrderCreated
+                )
+            },
+            onShowMessage = onShowMessage
+        )
     }
 
     if (showCouponSheet) {
